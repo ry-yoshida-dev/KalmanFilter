@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from typing import overload
 
 import numpy as np
+from array_type import Float64Array, IndexArray
 from numpy.typing import ArrayLike
 
-from ..array_types import FloatArray, IntArray
 from ..models import StateLayout, StateRole
 from .parameter import KalmanFilterParameter
 
@@ -24,7 +24,7 @@ class StateVector(KalmanFilterParameter):
 
     Attributes
     ----------
-    value : FloatArray
+    value : Float64Array
         State with shape ``(n,)``.
     layout : StateLayout
         Variable names of the state.
@@ -61,9 +61,9 @@ class StateVector(KalmanFilterParameter):
     def __getitem__(self, key: int | str | tuple[StateRole, str]) -> float: ...
 
     @overload
-    def __getitem__(self, key: slice | StateRole) -> FloatArray: ...
+    def __getitem__(self, key: slice | StateRole) -> Float64Array: ...
 
-    def __getitem__(self, key: StateKey) -> float | FloatArray:
+    def __getitem__(self, key: StateKey) -> float | Float64Array:
         """
         Value of one variable, or a copy of the values of a role or slice.
 
@@ -76,7 +76,7 @@ class StateVector(KalmanFilterParameter):
         """
         if isinstance(key, StateRole | slice):
             # A copy, so that only __setitem__ (which validates) writes to the estimate.
-            group: FloatArray = self.value[self._indices(key)].copy()
+            group: Float64Array = self.value[self._indices(key)].copy()
             return group
         return float(self.value[self._indices(key)])
 
@@ -100,7 +100,7 @@ class StateVector(KalmanFilterParameter):
             raise ValueError(f"{key!r} must be finite, got {value!r}")
         self.value[indices] = new_values
 
-    def _indices(self, key: StateKey) -> int | slice | IntArray:
+    def _indices(self, key: StateKey) -> int | slice | IndexArray:
         """Position(s) in :attr:`value` that ``key`` refers to."""
         if isinstance(key, StateRole):
             return self.layout.role_indices(key)

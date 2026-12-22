@@ -6,17 +6,17 @@ from collections.abc import Callable
 from typing import override
 
 import numpy as np
+from array_type import Float64Array
 from numpy.typing import ArrayLike
 
 from ..._arrays import as_covariance, as_returned, read_only
 from ..._numerics import addition
-from ...array_types import FloatArray
 from ..measurement_model import MeasurementModel, StateAddition
 
-type MeasurementFunction = Callable[[FloatArray], FloatArray]
-type MeasurementNoiseFunction = Callable[[FloatArray], FloatArray]
-type MeasurementResidualFunction = Callable[[FloatArray, FloatArray], FloatArray]
-type MeasurementMeanFunction = Callable[[FloatArray, FloatArray], FloatArray]
+type MeasurementFunction = Callable[[Float64Array], Float64Array]
+type MeasurementNoiseFunction = Callable[[Float64Array], Float64Array]
+type MeasurementResidualFunction = Callable[[Float64Array, Float64Array], Float64Array]
+type MeasurementMeanFunction = Callable[[Float64Array, Float64Array], Float64Array]
 
 
 class FunctionMeasurementModel(MeasurementModel):
@@ -90,7 +90,7 @@ class FunctionMeasurementModel(MeasurementModel):
         return self._dimension
 
     @override
-    def measure(self, states: FloatArray) -> FloatArray:
+    def measure(self, states: Float64Array) -> Float64Array:
         """
         Evaluate the user measurement function.
 
@@ -107,7 +107,7 @@ class FunctionMeasurementModel(MeasurementModel):
         )
 
     @override
-    def jacobian(self, mean: FloatArray, add: StateAddition = addition) -> FloatArray:
+    def jacobian(self, mean: Float64Array, add: StateAddition = addition) -> Float64Array:
         """
         Analytic Jacobian if supplied, otherwise finite differences along ``add``.
 
@@ -121,7 +121,7 @@ class FunctionMeasurementModel(MeasurementModel):
         return as_returned(self._jacobian(mean), "jacobian", (self._dimension, mean.shape[0]))
 
     @override
-    def noise_covariance(self, mean: FloatArray) -> FloatArray:
+    def noise_covariance(self, mean: Float64Array) -> Float64Array:
         """
         Constant ``R`` or the user noise function evaluated at ``mean``.
 
@@ -134,14 +134,14 @@ class FunctionMeasurementModel(MeasurementModel):
         return as_returned(self._noise_covariance(mean), "noise_covariance", shape)
 
     @override
-    def residual(self, measurements: FloatArray, reference: FloatArray) -> FloatArray:
+    def residual(self, measurements: Float64Array, reference: Float64Array) -> Float64Array:
         """User residual if supplied, otherwise plain subtraction."""
         if self._residual is None:
             return super().residual(measurements, reference)
         return np.asarray(self._residual(measurements, reference), dtype=np.float64)
 
     @override
-    def mean(self, measurements: FloatArray, weights: FloatArray) -> FloatArray:
+    def mean(self, measurements: Float64Array, weights: Float64Array) -> Float64Array:
         """User mean if supplied, otherwise the linear weighted mean."""
         if self._mean is None:
             return super().mean(measurements, weights)

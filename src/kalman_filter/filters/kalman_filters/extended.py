@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import override
 
+from array_type import Float64Array
 from numpy.typing import ArrayLike
 
 from ..._numerics import symmetrize
-from ...array_types import FloatArray
 from ...models import MeasurementModel, MotionModel
 from ..covariance_update import CovarianceUpdate
 from ..kalman_filter import KalmanFilter
@@ -69,7 +69,7 @@ class ExtendedKalmanFilter(KalmanFilter):
 
     @override
     def _propagate(
-        self, x: FloatArray, P: FloatArray, dt: float, control: FloatArray | None
+        self, x: Float64Array, P: Float64Array, dt: float, control: Float64Array | None
     ) -> Propagation:
         transition_matrix = self.motion_model.jacobian(x, dt, control)
         process_noise = self.motion_model.process_noise(x, dt)
@@ -81,14 +81,14 @@ class ExtendedKalmanFilter(KalmanFilter):
         )
 
     @override
-    def _project(self, x: FloatArray, P: FloatArray, model: MeasurementModel) -> Projection:
+    def _project(self, x: Float64Array, P: Float64Array, model: MeasurementModel) -> Projection:
         return self._linearize_at(x, P, x, model)
 
     def _linearize_at(
         self,
-        x: FloatArray,
-        P: FloatArray,
-        linearization_point: FloatArray,
+        x: Float64Array,
+        P: Float64Array,
+        linearization_point: Float64Array,
         model: MeasurementModel,
     ) -> Projection:
         """First-order expansion of ``model`` at ``linearization_point``, against the prior."""

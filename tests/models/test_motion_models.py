@@ -7,7 +7,7 @@ import pytest
 
 from kalman_filter import (
     ConstantTurnRateVelocityMotionModel,
-    FloatArray,
+    Float64Array,
     FunctionMotionModel,
     KinematicMotionModel,
     LinearMotionModel,
@@ -107,7 +107,7 @@ def test_constant_turn_rate_velocity_full_circle() -> None:
 
 
 def test_function_motion_model_numerical_jacobian() -> None:
-    def transition(states: FloatArray, dt: float, _control: FloatArray | None) -> FloatArray:
+    def transition(states: Float64Array, dt: float, _control: Float64Array | None) -> Float64Array:
         return np.stack([states[..., 0] + dt * np.sin(states[..., 1]), states[..., 1]], axis=-1)
 
     model = FunctionMotionModel(transition=transition, process_noise=[0.1, 0.1], dimension=2)

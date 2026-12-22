@@ -7,9 +7,9 @@ from functools import cache
 from typing import override
 
 import numpy as np
+from array_type import Float64Array
 from numpy.polynomial.hermite_e import hermegauss
 
-from ...array_types import FloatArray
 from ..sigma_point_scheme import SigmaPointScheme
 from ..sigma_points import SigmaPoints
 
@@ -66,7 +66,7 @@ class GaussHermiteSigmaPointScheme(SigmaPointScheme):
 
 
 @cache
-def _product_rule(order: int, dimension: int) -> tuple[FloatArray, FloatArray]:
+def _product_rule(order: int, dimension: int) -> tuple[Float64Array, Float64Array]:
     """Cached product grid and weights for the standard normal distribution."""
     nodes, node_weights = hermegauss(order)
     node_weights = node_weights / np.sum(node_weights)

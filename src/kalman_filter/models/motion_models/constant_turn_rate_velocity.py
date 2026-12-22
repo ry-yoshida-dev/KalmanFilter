@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from typing import override
 
 import numpy as np
+from array_type import Float64Array
 
 from ..._numerics import circular_mean, wrap_angle
-from ...array_types import FloatArray
 from ..motion_model import MotionModel
 from ..state_layout import StateLayout
 
@@ -55,8 +55,8 @@ class ConstantTurnRateVelocityMotionModel(MotionModel):
 
     @override
     def transition(
-        self, states: FloatArray, dt: float, control: FloatArray | None = None
-    ) -> FloatArray:
+        self, states: Float64Array, dt: float, control: Float64Array | None = None
+    ) -> Float64Array:
         """
         Propagate along a circular arc (or a straight line for tiny yaw rates).
 
@@ -67,11 +67,11 @@ class ConstantTurnRateVelocityMotionModel(MotionModel):
         """
         if control is not None:
             raise ValueError("ConstantTurnRateVelocityMotionModel does not accept a control input")
-        x: FloatArray = states[..., 0]
-        y: FloatArray = states[..., 1]
-        speed: FloatArray = states[..., 2]
-        yaw: FloatArray = states[..., _YAW_INDEX]
-        yaw_rate: FloatArray = states[..., 4]
+        x: Float64Array = states[..., 0]
+        y: Float64Array = states[..., 1]
+        speed: Float64Array = states[..., 2]
+        yaw: Float64Array = states[..., _YAW_INDEX]
+        yaw_rate: Float64Array = states[..., 4]
         is_straight = np.abs(yaw_rate) < _STRAIGHT_LINE_TURN_RATE
         safe_rate = np.where(is_straight, 1.0, yaw_rate)
         next_yaw = yaw + yaw_rate * dt
@@ -80,7 +80,7 @@ class ConstantTurnRateVelocityMotionModel(MotionModel):
         # Second-order expansion keeps the two branches continuous at the threshold.
         line_x = speed * dt * np.cos(yaw) - 0.5 * speed * dt**2 * yaw_rate * np.sin(yaw)
         line_y = speed * dt * np.sin(yaw) + 0.5 * speed * dt**2 * yaw_rate * np.cos(yaw)
-        propagated: FloatArray = np.stack(
+        propagated: Float64Array = np.stack(
             [
                 x + np.where(is_straight, line_x, arc_x),
                 y + np.where(is_straight, line_y, arc_y),
@@ -94,8 +94,8 @@ class ConstantTurnRateVelocityMotionModel(MotionModel):
 
     @override
     def jacobian(
-        self, mean: FloatArray, dt: float, control: FloatArray | None = None
-    ) -> FloatArray:
+        self, mean: Float64Array, dt: float, control: Float64Array | None = None
+    ) -> Float64Array:
         """Analytic Jacobian of :meth:`transition`."""
         _, _, speed, yaw, yaw_rate = (float(value) for value in mean)
         sin_yaw, cos_yaw = np.sin(yaw), np.cos(yaw)
@@ -125,7 +125,7 @@ class ConstantTurnRateVelocityMotionModel(MotionModel):
         return jacobian
 
     @override
-    def process_noise(self, mean: FloatArray, dt: float) -> FloatArray:
+    def process_noise(self, mean: Float64Array, dt: float) -> Float64Array:
         """Covariance ``G diag(acceleration, yaw acceleration) G^T`` at the current yaw."""
         yaw = float(mean[_YAW_INDEX])
         half_dt_squared = 0.5 * dt**2
@@ -139,26 +139,26 @@ class ConstantTurnRateVelocityMotionModel(MotionModel):
             ]
         )
         variances = np.array([self.acceleration_variance, self.yaw_acceleration_variance])
-        covariance: FloatArray = (gain * variances) @ gain.T
+        covariance: Float64Array = (gain * variances) @ gain.T
         return covariance
 
     @override
-    def residual(self, states: FloatArray, reference: FloatArray) -> FloatArray:
+    def residual(self, states: Float64Array, reference: Float64Array) -> Float64Array:
         """Difference with the yaw component wrapped into ``[-pi, pi)``."""
         difference = states - reference
         difference[..., _YAW_INDEX] = wrap_angle(difference[..., _YAW_INDEX])
         return difference
 
     @override
-    def add(self, states: FloatArray, increments: FloatArray) -> FloatArray:
+    def add(self, states: Float64Array, increments: Float64Array) -> Float64Array:
         """Sum with the yaw component wrapped into ``[-pi, pi)``."""
         result = states + increments
         result[..., _YAW_INDEX] = wrap_angle(result[..., _YAW_INDEX])
         return result
 
     @override
-    def mean(self, states: FloatArray, weights: FloatArray) -> FloatArray:
+    def mean(self, states: Float64Array, weights: Float64Array) -> Float64Array:
         """Weighted mean with the yaw component averaged on the circle."""
-        result: FloatArray = weights @ states
+        result: Float64Array = weights @ states
         result[_YAW_INDEX] = circular_mean(states[:, _YAW_INDEX], weights)
         return result

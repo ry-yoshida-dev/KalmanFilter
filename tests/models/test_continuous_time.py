@@ -10,20 +10,20 @@ import pytest
 from kalman_filter import (
     ContinuousTimeMotionModel,
     ExtendedKalmanFilter,
-    FloatArray,
+    Float64Array,
     KinematicMotionModel,
     LinearMeasurementModel,
     UnscentedKalmanFilter,
 )
 
-type Simulate = Callable[..., tuple[FloatArray, FloatArray]]
+type Simulate = Callable[..., tuple[Float64Array, Float64Array]]
 
 
-def _constant_velocity_drift(states: FloatArray, _: FloatArray | None) -> FloatArray:
+def _constant_velocity_drift(states: Float64Array, _: Float64Array | None) -> Float64Array:
     return np.stack([states[..., 1], np.zeros_like(states[..., 1])], axis=-1)
 
 
-def _van_der_pol_drift(states: FloatArray, _: FloatArray | None) -> FloatArray:
+def _van_der_pol_drift(states: Float64Array, _: Float64Array | None) -> Float64Array:
     position, velocity = states[..., 0], states[..., 1]
     return np.stack([velocity, (1.0 - position**2) * velocity - position], axis=-1)
 

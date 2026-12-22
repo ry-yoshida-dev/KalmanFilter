@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
+from array_type import Float64Array
+
 from .._numerics import numerical_jacobian
-from ..array_types import FloatArray
 from .state_layout import StateLayout
 
 
@@ -31,29 +32,29 @@ class MotionModel(ABC):
 
     @abstractmethod
     def transition(
-        self, states: FloatArray, dt: float, control: FloatArray | None = None
-    ) -> FloatArray:
+        self, states: Float64Array, dt: float, control: Float64Array | None = None
+    ) -> Float64Array:
         """
         Propagate states through ``f`` without noise.
 
         Parameters
         ----------
-        states : FloatArray
+        states : Float64Array
             States with shape ``(n,)`` or ``(k, n)``.
         dt : float
             Time step.
-        control : FloatArray | None
+        control : Float64Array | None
             Control input ``u``, or ``None`` when there is none.
 
         Returns
         -------
-        FloatArray
+        Float64Array
             Propagated states with the same shape as ``states``.
         """
 
     def jacobian(
-        self, mean: FloatArray, dt: float, control: FloatArray | None = None
-    ) -> FloatArray:
+        self, mean: Float64Array, dt: float, control: Float64Array | None = None
+    ) -> Float64Array:
         """
         Jacobian ``df/dx`` at ``mean`` with shape ``(n, n)``.
 
@@ -68,24 +69,24 @@ class MotionModel(ABC):
         )
 
     @abstractmethod
-    def process_noise(self, mean: FloatArray, dt: float) -> FloatArray:
+    def process_noise(self, mean: Float64Array, dt: float) -> Float64Array:
         """
         Process noise covariance ``Q`` for a step of length ``dt``.
 
         Parameters
         ----------
-        mean : FloatArray
+        mean : Float64Array
             Current state mean with shape ``(n,)``, for state-dependent noise.
         dt : float
             Time step.
 
         Returns
         -------
-        FloatArray
+        Float64Array
             Covariance with shape ``(n, n)``.
         """
 
-    def residual(self, states: FloatArray, reference: FloatArray) -> FloatArray:
+    def residual(self, states: Float64Array, reference: Float64Array) -> Float64Array:
         """
         Difference ``states - reference`` in state space.
 
@@ -93,7 +94,7 @@ class MotionModel(ABC):
         """
         return states - reference
 
-    def add(self, states: FloatArray, increments: FloatArray) -> FloatArray:
+    def add(self, states: Float64Array, increments: Float64Array) -> Float64Array:
         """
         Apply increments to states; the inverse of :meth:`residual`.
 
@@ -103,11 +104,11 @@ class MotionModel(ABC):
         """
         return states + increments
 
-    def mean(self, states: FloatArray, weights: FloatArray) -> FloatArray:
+    def mean(self, states: Float64Array, weights: Float64Array) -> Float64Array:
         """
         Weighted mean of states with shape ``(k, n)``.
 
         Override it to average angular components on the circle.
         """
-        result: FloatArray = weights @ states
+        result: Float64Array = weights @ states
         return result

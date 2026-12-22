@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
+from array_type import Float64Array
+
 from .._numerics import covariance_square_root
-from ..array_types import FloatArray
 from .sigma_points import SigmaPoints
 
 
@@ -17,13 +18,13 @@ class SigmaPointScheme(ABC):
     mapped to any covariance ``P`` with a square root ``L L^T = P``.
     """
 
-    def generate(self, covariance: FloatArray) -> SigmaPoints:
+    def generate(self, covariance: Float64Array) -> SigmaPoints:
         """
         Sigma points for a Gaussian with ``covariance``, as offsets from its mean.
 
         Parameters
         ----------
-        covariance : FloatArray
+        covariance : Float64Array
             Covariance with shape ``(n, n)``.
 
         Raises

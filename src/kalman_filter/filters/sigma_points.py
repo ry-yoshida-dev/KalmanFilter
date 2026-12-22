@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..array_types import FloatArray
+from array_type import Float64Array
 
 
 @dataclass(frozen=True)
@@ -19,14 +19,14 @@ class SigmaPoints:
 
     Attributes
     ----------
-    offsets : FloatArray
+    offsets : Float64Array
         Deviations from the mean with shape ``(k, n)``.
-    mean_weights : FloatArray
+    mean_weights : Float64Array
         Weights for recovering the mean, shape ``(k,)``.
-    covariance_weights : FloatArray
+    covariance_weights : Float64Array
         Weights for recovering the covariance, shape ``(k,)``.
     """
 
-    offsets: FloatArray
-    mean_weights: FloatArray
-    covariance_weights: FloatArray
+    offsets: Float64Array
+    mean_weights: Float64Array
+    covariance_weights: Float64Array

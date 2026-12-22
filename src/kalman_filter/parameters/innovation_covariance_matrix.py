@@ -14,6 +14,6 @@ class InnovationCovarianceMatrix(KalmanFilterParameter):
 
     Attributes
     ----------
-    value : FloatArray
+    value : Float64Array
         Covariance with shape ``(observed, observed)``.
     """

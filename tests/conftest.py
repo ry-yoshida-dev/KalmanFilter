@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from kalman_filter import (
-    FloatArray,
+    Float64Array,
     KinematicMotionModel,
     LinearKalmanFilter,
     LinearMeasurementModel,
@@ -17,7 +17,8 @@ from kalman_filter import (
 )
 
 type Simulate = Callable[
-    [MotionModel, MeasurementModel, FloatArray, int, float, int], tuple[FloatArray, FloatArray]
+    [MotionModel, MeasurementModel, Float64Array, int, float, int],
+    tuple[Float64Array, Float64Array],
 ]
 
 
@@ -36,13 +37,13 @@ def position_sensor(constant_velocity_model: KinematicMotionModel) -> LinearMeas
 
 
 @pytest.fixture
-def initial_x() -> FloatArray:
+def initial_x() -> Float64Array:
     """Initial constant-velocity state."""
     return np.array([0.0, 0.0, 1.0, 0.5])
 
 
 @pytest.fixture
-def initial_covariance() -> FloatArray:
+def initial_covariance() -> Float64Array:
     """Broad initial covariance of the constant-velocity state."""
     return np.eye(4)
 
@@ -51,8 +52,8 @@ def initial_covariance() -> FloatArray:
 def linear_filter(
     constant_velocity_model: KinematicMotionModel,
     position_sensor: LinearMeasurementModel,
-    initial_x: FloatArray,
-    initial_covariance: FloatArray,
+    initial_x: Float64Array,
+    initial_covariance: Float64Array,
 ) -> LinearKalmanFilter:
     """Standard Kalman filter on a broad prior."""
     return LinearKalmanFilter(
@@ -63,11 +64,11 @@ def linear_filter(
 def _simulate(
     motion: MotionModel,
     sensor: MeasurementModel,
-    initial: FloatArray,
+    initial: Float64Array,
     steps: int,
     dt: float,
     seed: int,
-) -> tuple[FloatArray, FloatArray]:
+) -> tuple[Float64Array, Float64Array]:
     """True states ``(steps, n)`` from ``initial`` and noisy measurements ``(steps, m)``."""
     generator = np.random.default_rng(seed)
     states = np.empty((steps, motion.dimension))

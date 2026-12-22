@@ -14,6 +14,6 @@ class KalmanGain(KalmanFilterParameter):
 
     Attributes
     ----------
-    value : FloatArray
+    value : Float64Array
         Gain with shape ``(n, observed)``.
     """

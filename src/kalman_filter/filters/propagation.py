@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..array_types import FloatArray
+from array_type import Float64Array
 
 
 @dataclass(frozen=True)
@@ -14,18 +14,18 @@ class Propagation:
 
     Attributes
     ----------
-    x : FloatArray
+    x : Float64Array
         Predicted state ``x_{k|k-1}``.
-    P : FloatArray
+    P : Float64Array
         Predicted covariance ``P_{k|k-1}``.
-    F : FloatArray
+    F : Float64Array
         State transition matrix: the Jacobian of the motion model, or its
         statistical linearization for sigma point filters.
-    Q : FloatArray
+    Q : Float64Array
         Process noise covariance applied in this step.
     """
 
-    x: FloatArray
-    P: FloatArray
-    F: FloatArray
-    Q: FloatArray
+    x: Float64Array
+    P: Float64Array
+    F: Float64Array
+    Q: Float64Array

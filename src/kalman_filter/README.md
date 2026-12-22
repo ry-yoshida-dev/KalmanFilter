@@ -8,7 +8,6 @@ Package root. Models describe the system, and filters hold the estimate and ever
 
 | Component | Description |
 | --------- | ----------- |
-| [`array_types.py`](./array_types.py) | NumPy array type aliases (`FloatArray`, `BoolArray`, `IntArray`) |
 | [`_arrays.py`](./_arrays.py) | Private input conversion and validation helpers |
 | [`_numerics.py`](./_numerics.py) | Private numerical routines (covariance square roots, finite-difference Jacobians, angle wrapping) |
 | [`models/`](./models/README.md) | Motion and measurement models |

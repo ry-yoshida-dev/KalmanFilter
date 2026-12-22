@@ -14,6 +14,6 @@ class Innovation(KalmanFilterParameter):
 
     Attributes
     ----------
-    value : FloatArray
+    value : Float64Array
         Vector with shape ``(observed,)``.
     """

@@ -7,10 +7,9 @@ from dataclasses import dataclass
 from typing import cast, override
 
 import numpy as np
+from array_type import Float64Array
 from numpy.lib.mixins import NDArrayOperatorsMixin
 from numpy.typing import DTypeLike
-
-from ..array_types import FloatArray
 
 
 @dataclass(eq=False, repr=False)
@@ -26,11 +25,11 @@ class KalmanFilterParameter(NDArrayOperatorsMixin, ABC):
 
     Attributes
     ----------
-    value : FloatArray
+    value : Float64Array
         The array.
     """
 
-    value: FloatArray
+    value: Float64Array
 
     @property
     def shape(self) -> tuple[int, ...]:
@@ -38,7 +37,7 @@ class KalmanFilterParameter(NDArrayOperatorsMixin, ABC):
         return self.value.shape
 
     @property
-    def T(self) -> FloatArray:  # noqa: N802
+    def T(self) -> Float64Array:  # noqa: N802
         """Transpose of :attr:`value`."""
         return self.value.T
 
@@ -46,8 +45,8 @@ class KalmanFilterParameter(NDArrayOperatorsMixin, ABC):
         """Length of the first axis of :attr:`value`."""
         return len(self.value)
 
-    def __array__(self, dtype: DTypeLike | None = None, copy: bool | None = None) -> FloatArray:
-        array: FloatArray = np.asarray(self.value, dtype=dtype)
+    def __array__(self, dtype: DTypeLike | None = None, copy: bool | None = None) -> Float64Array:
+        array: Float64Array = np.asarray(self.value, dtype=dtype)
         return array.copy() if copy else array
 
     @override

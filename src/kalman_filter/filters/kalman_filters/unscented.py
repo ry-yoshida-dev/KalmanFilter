@@ -6,10 +6,10 @@ from collections.abc import Callable
 from typing import override
 
 import numpy as np
+from array_type import Float64Array
 from numpy.typing import ArrayLike
 
 from ..._numerics import symmetrize
-from ...array_types import FloatArray
 from ...models import MeasurementModel, MotionModel
 from ..kalman_filter import KalmanFilter
 from ..projection import Projection
@@ -64,7 +64,7 @@ class UnscentedKalmanFilter(KalmanFilter):
 
     @override
     def _propagate(
-        self, x: FloatArray, P: FloatArray, dt: float, control: FloatArray | None
+        self, x: Float64Array, P: Float64Array, dt: float, control: Float64Array | None
     ) -> Propagation:
         model = self.motion_model
         mean, covariance, cross_covariance = self._transform(
@@ -79,7 +79,7 @@ class UnscentedKalmanFilter(KalmanFilter):
         )
 
     @override
-    def _project(self, x: FloatArray, P: FloatArray, model: MeasurementModel) -> Projection:
+    def _project(self, x: Float64Array, P: Float64Array, model: MeasurementModel) -> Projection:
         mean, covariance, cross_covariance = self._transform(
             x, P, model.measure, model.mean, model.residual
         )
@@ -94,12 +94,12 @@ class UnscentedKalmanFilter(KalmanFilter):
 
     def _transform(
         self,
-        x: FloatArray,
-        P: FloatArray,
-        function: Callable[[FloatArray], FloatArray],
-        mean: Callable[[FloatArray, FloatArray], FloatArray],
-        residual: Callable[[FloatArray, FloatArray], FloatArray],
-    ) -> tuple[FloatArray, FloatArray, FloatArray]:
+        x: Float64Array,
+        P: Float64Array,
+        function: Callable[[Float64Array], Float64Array],
+        mean: Callable[[Float64Array, Float64Array], Float64Array],
+        residual: Callable[[Float64Array, Float64Array], Float64Array],
+    ) -> tuple[Float64Array, Float64Array, Float64Array]:
         """
         Unscented transform of ``N(x, P)`` through ``function``.
 
@@ -121,7 +121,7 @@ class UnscentedKalmanFilter(KalmanFilter):
         )
 
 
-def _regression_slope(covariance: FloatArray, cross_covariance: FloatArray) -> FloatArray:
+def _regression_slope(covariance: Float64Array, cross_covariance: Float64Array) -> Float64Array:
     """
     Slope ``A`` of the statistical linear regression ``g(x) ~ A x + b``.
 
@@ -130,5 +130,5 @@ def _regression_slope(covariance: FloatArray, cross_covariance: FloatArray) -> F
     (zero variance) well defined.
     """
     precision = np.linalg.pinv(covariance, hermitian=True)
-    slope: FloatArray = (precision @ cross_covariance).T
+    slope: Float64Array = (precision @ cross_covariance).T
     return slope

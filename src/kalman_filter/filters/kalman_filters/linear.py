@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import override
 
+from array_type import Float64Array
 from numpy.typing import ArrayLike
 
-from ...array_types import FloatArray
 from ...models import (
     KinematicMotionModel,
     LinearMeasurementModel,
@@ -82,7 +82,7 @@ class LinearKalmanFilter(ExtendedKalmanFilter):
         )
 
     @override
-    def _project(self, x: FloatArray, P: FloatArray, model: MeasurementModel) -> Projection:
+    def _project(self, x: Float64Array, P: Float64Array, model: MeasurementModel) -> Projection:
         _require_linear_measurement(model, self.motion_model.dimension)
         return super()._project(x, P, model)
 

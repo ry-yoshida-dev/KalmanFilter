@@ -7,17 +7,17 @@ from collections.abc import Callable, Sequence
 from typing import override
 
 import numpy as np
+from array_type import Float64Array
 from numpy.typing import ArrayLike
 from scipy.linalg import expm
 
 from ..._arrays import as_covariance, as_matrix, as_returned, read_only
 from ..._numerics import addition, difference, numerical_jacobian, symmetrize
-from ...array_types import FloatArray
 from ..motion_model import MotionModel
 from ..state_layout import StateLayout
 
-type DriftFunction = Callable[[FloatArray, FloatArray | None], FloatArray]
-type DriftJacobianFunction = Callable[[FloatArray], FloatArray]
+type DriftFunction = Callable[[Float64Array, Float64Array | None], Float64Array]
+type DriftJacobianFunction = Callable[[Float64Array], Float64Array]
 
 
 class ContinuousTimeMotionModel(MotionModel):
@@ -97,7 +97,7 @@ class ContinuousTimeMotionModel(MotionModel):
         if gain.shape[0] != dimension:
             raise ValueError(f"noise_gain must have {dimension} rows, got {gain.shape[0]}")
         density = as_covariance(noise_spectral_density, "noise_spectral_density", gain.shape[1])
-        self._diffusion: FloatArray = read_only(gain @ density @ gain.T)
+        self._diffusion: Float64Array = read_only(gain @ density @ gain.T)
         self._drift: DriftFunction = drift
         self._drift_jacobian: DriftJacobianFunction | None = drift_jacobian
         self._max_step: float = float(max_step)
@@ -110,11 +110,11 @@ class ContinuousTimeMotionModel(MotionModel):
         return self._layout
 
     @property
-    def diffusion(self) -> FloatArray:
+    def diffusion(self) -> Float64Array:
         """Noise intensity ``L Q_c L^T`` entering the state, with shape ``(n, n)`` (read-only)."""
         return self._diffusion
 
-    def drift(self, states: FloatArray, control: FloatArray | None = None) -> FloatArray:
+    def drift(self, states: Float64Array, control: Float64Array | None = None) -> Float64Array:
         """
         Time derivative ``a(x, u)`` for states ``(n,)`` or ``(k, n)``.
 
@@ -129,7 +129,7 @@ class ContinuousTimeMotionModel(MotionModel):
             [as_returned(self._drift(row, control), "drift", states.shape[1:]) for row in states]
         )
 
-    def drift_jacobian(self, mean: FloatArray) -> FloatArray:
+    def drift_jacobian(self, mean: Float64Array) -> Float64Array:
         """
         Jacobian ``da/dx`` at ``mean`` without control, with shape ``(n, n)``.
 
@@ -147,8 +147,8 @@ class ContinuousTimeMotionModel(MotionModel):
 
     @override
     def transition(
-        self, states: FloatArray, dt: float, control: FloatArray | None = None
-    ) -> FloatArray:
+        self, states: Float64Array, dt: float, control: Float64Array | None = None
+    ) -> Float64Array:
         """Integrate the drift over ``dt`` with fourth-order Runge-Kutta sub-steps."""
         steps = math.ceil(abs(dt) / self._max_step)
         step = dt / max(steps, 1)
@@ -162,7 +162,7 @@ class ContinuousTimeMotionModel(MotionModel):
         return current
 
     @override
-    def process_noise(self, mean: FloatArray, dt: float) -> FloatArray:
+    def process_noise(self, mean: Float64Array, dt: float) -> Float64Array:
         """Van Loan discretization ``Q = int_0^dt e^{A s} L Q_c L^T e^{A^T s} ds``."""
         dimension = self.dimension
         duration = abs(dt)
@@ -173,5 +173,5 @@ class ContinuousTimeMotionModel(MotionModel):
         block[dimension:, dimension:] = drift_jacobian.T
         exponential = expm(block * duration)
         transition = exponential[dimension:, dimension:].T
-        covariance: FloatArray = symmetrize(transition @ exponential[:dimension, dimension:])
+        covariance: Float64Array = symmetrize(transition @ exponential[:dimension, dimension:])
         return covariance

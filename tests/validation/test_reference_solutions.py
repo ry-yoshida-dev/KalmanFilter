@@ -20,10 +20,10 @@ from kalman_filter import (
     CovarianceUpdate,
     CubatureSigmaPointScheme,
     ExtendedKalmanFilter,
-    FloatArray,
+    Float64Array,
     FunctionMeasurementModel,
     FunctionMotionModel,
-    IntArray,
+    IndexArray,
     IteratedExtendedKalmanFilter,
     IteratedUnscentedKalmanFilter,
     KalmanFilter,
@@ -34,10 +34,10 @@ from kalman_filter import (
 )
 
 _NOISE_INTENSITY: float = 0.7
-_MEASUREMENT_VARIANCES: FloatArray = np.array([0.3, 0.2])
-_OBSERVATION_MATRIX: FloatArray = np.array([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0]])
-_INITIAL_MEAN: FloatArray = np.array([0.5, -1.0, 1.0, 0.3])
-_INITIAL_COVARIANCE: FloatArray = np.diag([2.0, 1.5, 1.0, 0.8])
+_MEASUREMENT_VARIANCES: Float64Array = np.array([0.3, 0.2])
+_OBSERVATION_MATRIX: Float64Array = np.array([[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0]])
+_INITIAL_MEAN: Float64Array = np.array([0.5, -1.0, 1.0, 0.3])
+_INITIAL_COVARIANCE: Float64Array = np.diag([2.0, 1.5, 1.0, 0.8])
 _STATE_DIMENSION: int = 4
 
 
@@ -45,21 +45,21 @@ _STATE_DIMENSION: int = 4
 class _Run:
     """Priors, posteriors, and log-likelihoods recorded while running a filter."""
 
-    prior_means: FloatArray
-    prior_covariances: FloatArray
-    posterior_means: FloatArray
-    posterior_covariances: FloatArray
-    log_likelihoods: FloatArray
+    prior_means: Float64Array
+    prior_covariances: Float64Array
+    posterior_means: Float64Array
+    posterior_covariances: Float64Array
+    log_likelihoods: Float64Array
 
 
-def _run(kf: KalmanFilter, measurements: FloatArray, time_steps: FloatArray | float) -> _Run:
+def _run(kf: KalmanFilter, measurements: Float64Array, time_steps: Float64Array | float) -> _Run:
     """Update with ``measurements[0]``, then predict and update for every later step."""
     steps = measurements.shape[0]
     time_step_array = np.broadcast_to(np.asarray(time_steps, dtype=np.float64), (steps - 1,))
-    prior_means: list[FloatArray] = []
-    prior_covariances: list[FloatArray] = []
-    posterior_means: list[FloatArray] = []
-    posterior_covariances: list[FloatArray] = []
+    prior_means: list[Float64Array] = []
+    prior_covariances: list[Float64Array] = []
+    posterior_means: list[Float64Array] = []
+    posterior_covariances: list[Float64Array] = []
     log_likelihoods: list[float] = []
     for step, z in enumerate(measurements):
         if step > 0:
@@ -79,7 +79,9 @@ def _run(kf: KalmanFilter, measurements: FloatArray, time_steps: FloatArray | fl
     )
 
 
-def _constant_velocity_matrices(dt: float, noise_intensity: float) -> tuple[FloatArray, FloatArray]:
+def _constant_velocity_matrices(
+    dt: float, noise_intensity: float
+) -> tuple[Float64Array, Float64Array]:
     """Textbook ``F(dt)`` and ``Q(dt)`` of the planar white-noise-acceleration model."""
     identity = np.eye(2)
     transition = np.block([[identity, dt * identity], [np.zeros((2, 2)), identity]])
@@ -92,7 +94,7 @@ def _constant_velocity_matrices(dt: float, noise_intensity: float) -> tuple[Floa
     return transition, noise
 
 
-def _state_indices(steps: Sequence[int]) -> IntArray:
+def _state_indices(steps: Sequence[int]) -> IndexArray:
     return np.concatenate(
         [np.arange(step * _STATE_DIMENSION, (step + 1) * _STATE_DIMENSION) for step in steps]
     )
@@ -102,20 +104,20 @@ def _state_indices(steps: Sequence[int]) -> IntArray:
 class _JointGaussian:
     """All states and measurements of a linear-Gaussian run as one Gaussian vector."""
 
-    state_mean: FloatArray
-    state_covariance: FloatArray
-    measurement_mean: FloatArray
-    measurement_covariance: FloatArray
-    state_measurement_covariance: FloatArray
-    measurement_steps: IntArray
-    measurement_values: FloatArray
+    state_mean: Float64Array
+    state_covariance: Float64Array
+    measurement_mean: Float64Array
+    measurement_covariance: Float64Array
+    state_measurement_covariance: Float64Array
+    measurement_steps: IndexArray
+    measurement_values: Float64Array
 
     @classmethod
-    def build(cls, time_steps: FloatArray, measurements: FloatArray) -> _JointGaussian:
+    def build(cls, time_steps: Float64Array, measurements: Float64Array) -> _JointGaussian:
         steps = measurements.shape[0]
         means = [_INITIAL_MEAN]
         # blocks[k][j] = Cov(x_k, x_j) for j <= k, from x_{k+1} = F_k x_k + w_k.
-        blocks: list[list[FloatArray]] = [[_INITIAL_COVARIANCE]]
+        blocks: list[list[Float64Array]] = [[_INITIAL_COVARIANCE]]
         for k, dt in enumerate(time_steps):
             transition, noise = _constant_velocity_matrices(float(dt), _NOISE_INTENSITY)
             means.append(transition @ means[-1])
@@ -131,7 +133,7 @@ class _JointGaussian:
                 state_covariance[np.ix_(columns, rows)] = blocks[k][j].T
 
         is_observed = ~np.isnan(measurements)
-        observation_rows: list[FloatArray] = []
+        observation_rows: list[Float64Array] = []
         variances: list[float] = []
         measurement_steps: list[int] = []
         for k in range(steps):
@@ -156,7 +158,7 @@ class _JointGaussian:
 
     def conditional(
         self, steps: Sequence[int], last_measurement_step: int
-    ) -> tuple[FloatArray, FloatArray]:
+    ) -> tuple[Float64Array, Float64Array]:
         """Mean and covariance of the stacked states at ``steps`` given measurements so far."""
         indices = _state_indices(steps)
         used = self.measurement_steps <= last_measurement_step
@@ -182,7 +184,7 @@ class _JointGaussian:
         )
 
 
-def _linear_problem() -> tuple[FloatArray, FloatArray]:
+def _linear_problem() -> tuple[Float64Array, Float64Array]:
     random_generator = np.random.default_rng(7)
     steps = 12
     time_steps = random_generator.uniform(0.05, 0.6, size=steps - 1)
@@ -265,11 +267,11 @@ def test_covariance_converges_to_the_riccati_steady_state(
 
 # Planar pendulum: state [angle, angular velocity], bob position observed.
 _PENDULUM_DT: float = 0.05
-_PENDULUM_PROCESS_NOISE: FloatArray = np.diag([1e-4, 4e-3])
-_PENDULUM_MEASUREMENT_NOISE: FloatArray = np.diag([0.02, 0.03])
+_PENDULUM_PROCESS_NOISE: Float64Array = np.diag([1e-4, 4e-3])
+_PENDULUM_MEASUREMENT_NOISE: Float64Array = np.diag([0.02, 0.03])
 
 
-def _pendulum_transition(states: FloatArray) -> FloatArray:
+def _pendulum_transition(states: Float64Array) -> Float64Array:
     angle = states[..., 0]
     velocity = states[..., 1]
     return np.stack(
@@ -277,15 +279,15 @@ def _pendulum_transition(states: FloatArray) -> FloatArray:
     )
 
 
-def _pendulum_transition_jacobian(state: FloatArray) -> FloatArray:
+def _pendulum_transition_jacobian(state: Float64Array) -> Float64Array:
     return np.array([[1.0, _PENDULUM_DT], [-_PENDULUM_DT * 9.81 * np.cos(state[0]), 1.0]])
 
 
-def _pendulum_measure(states: FloatArray) -> FloatArray:
+def _pendulum_measure(states: Float64Array) -> Float64Array:
     return np.stack([np.sin(states[..., 0]), -np.cos(states[..., 0])], axis=-1)
 
 
-def _pendulum_measure_jacobian(state: FloatArray) -> FloatArray:
+def _pendulum_measure_jacobian(state: Float64Array) -> Float64Array:
     return np.array([[np.cos(state[0]), 0.0], [np.sin(state[0]), 0.0]])
 
 
@@ -305,10 +307,10 @@ def _pendulum_models() -> tuple[FunctionMotionModel, FunctionMeasurementModel]:
     return motion, sensor
 
 
-def _pendulum_measurements() -> FloatArray:
+def _pendulum_measurements() -> Float64Array:
     random_generator = np.random.default_rng(11)
     state = np.array([1.2, 0.0])
-    measurements: list[FloatArray] = []
+    measurements: list[Float64Array] = []
     for _ in range(60):
         measurements.append(
             random_generator.multivariate_normal(
@@ -321,13 +323,13 @@ def _pendulum_measurements() -> FloatArray:
     return np.array(measurements)
 
 
-_PENDULUM_INITIAL_MEAN: FloatArray = np.array([0.8, 0.5])
-_PENDULUM_INITIAL_COVARIANCE: FloatArray = np.diag([0.3, 1.0])
+_PENDULUM_INITIAL_MEAN: Float64Array = np.array([0.8, 0.5])
+_PENDULUM_INITIAL_COVARIANCE: Float64Array = np.diag([0.3, 1.0])
 
 
 def _reference_unscented_run(
-    measurements: FloatArray, alpha: float, beta: float, kappa: float
-) -> tuple[FloatArray, FloatArray]:
+    measurements: Float64Array, alpha: float, beta: float, kappa: float
+) -> tuple[Float64Array, Float64Array]:
     """Scaled unscented filter written directly from Wan and van der Merwe (2000)."""
     dimension = 2
     scale = alpha**2 * (dimension + kappa) - dimension
@@ -336,14 +338,14 @@ def _reference_unscented_run(
     covariance_weights = mean_weights.copy()
     covariance_weights[0] += 1.0 - alpha**2 + beta
 
-    def sigma_points(mean: FloatArray, covariance: FloatArray) -> FloatArray:
+    def sigma_points(mean: Float64Array, covariance: Float64Array) -> Float64Array:
         root = np.linalg.cholesky((dimension + scale) * covariance)
         return np.vstack([mean, mean + root.T, mean - root.T])
 
     mean = _PENDULUM_INITIAL_MEAN
     covariance = _PENDULUM_INITIAL_COVARIANCE
-    means: list[FloatArray] = []
-    covariances: list[FloatArray] = []
+    means: list[Float64Array] = []
+    covariances: list[Float64Array] = []
     for step, measurement in enumerate(measurements):
         if step > 0:
             propagated = _pendulum_transition(sigma_points(mean, covariance))
@@ -400,8 +402,8 @@ def test_extended_filter_matches_textbook_equations(covariance_update: Covarianc
     measurements = _pendulum_measurements()
     mean = _PENDULUM_INITIAL_MEAN
     covariance = _PENDULUM_INITIAL_COVARIANCE
-    expected_means: list[FloatArray] = []
-    expected_covariances: list[FloatArray] = []
+    expected_means: list[Float64Array] = []
+    expected_covariances: list[Float64Array] = []
     for step, measurement in enumerate(measurements):
         if step > 0:
             transition_jacobian = _pendulum_transition_jacobian(mean)

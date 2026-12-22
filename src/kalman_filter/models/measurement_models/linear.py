@@ -6,11 +6,11 @@ from collections.abc import Sequence
 from typing import override
 
 import numpy as np
+from array_type import Float64Array
 from numpy.typing import ArrayLike
 
 from ..._arrays import as_covariance, as_matrix, read_only
 from ..._numerics import addition
-from ...array_types import FloatArray
 from ..measurement_model import MeasurementModel, StateAddition
 from ..state_layout import StateLayout
 
@@ -43,8 +43,8 @@ class LinearMeasurementModel(MeasurementModel):
 
     def __init__(self, measurement_matrix: ArrayLike, noise_covariance: ArrayLike) -> None:
         matrix = as_matrix(measurement_matrix, "measurement_matrix")
-        self._measurement_matrix: FloatArray = read_only(matrix)
-        self._noise_covariance: FloatArray = read_only(
+        self._measurement_matrix: Float64Array = read_only(matrix)
+        self._noise_covariance: Float64Array = read_only(
             as_covariance(noise_covariance, "noise_covariance", matrix.shape[0])
         )
 
@@ -80,22 +80,22 @@ class LinearMeasurementModel(MeasurementModel):
         return int(self._measurement_matrix.shape[0])
 
     @property
-    def measurement_matrix(self) -> FloatArray:
+    def measurement_matrix(self) -> Float64Array:
         """Measurement matrix ``H``."""
         return self._measurement_matrix
 
     @override
-    def measure(self, states: FloatArray) -> FloatArray:
+    def measure(self, states: Float64Array) -> Float64Array:
         """Apply ``H x``."""
-        measured: FloatArray = states @ self._measurement_matrix.T
+        measured: Float64Array = states @ self._measurement_matrix.T
         return measured
 
     @override
-    def jacobian(self, mean: FloatArray, add: StateAddition = addition) -> FloatArray:
+    def jacobian(self, mean: Float64Array, add: StateAddition = addition) -> Float64Array:
         """Return ``H``; exact for plain state addition, so ``add`` is not used."""
         return self._measurement_matrix
 
     @override
-    def noise_covariance(self, mean: FloatArray) -> FloatArray:
+    def noise_covariance(self, mean: Float64Array) -> Float64Array:
         """Return the constant ``R``."""
         return self._noise_covariance

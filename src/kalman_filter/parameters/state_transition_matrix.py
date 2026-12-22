@@ -14,6 +14,6 @@ class StateTransitionMatrix(KalmanFilterParameter):
 
     Attributes
     ----------
-    value : FloatArray
+    value : Float64Array
         Matrix with shape ``(n, n)``.
     """

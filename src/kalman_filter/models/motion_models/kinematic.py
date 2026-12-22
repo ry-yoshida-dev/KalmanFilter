@@ -7,8 +7,8 @@ from math import factorial
 from typing import SupportsFloat, override
 
 import numpy as np
+from array_type import Float64Array, IndexArray
 
-from ...array_types import FloatArray, IntArray
 from ..motion_model import MotionModel
 from ..state_layout import StateLayout
 from ..state_role import StateRole
@@ -177,7 +177,7 @@ class KinematicMotionModel(MotionModel):
                     terms.append((row, column, power, coefficient))
         return _as_terms(terms)
 
-    def _evaluate(self, terms: _PolynomialTerms, dt: float) -> FloatArray:
+    def _evaluate(self, terms: _PolynomialTerms, dt: float) -> Float64Array:
         """Scatter ``coefficient * dt^power`` into an ``(n, n)`` matrix."""
         rows, columns, powers, coefficients = terms
         matrix = np.zeros((self.dimension, self.dimension))
@@ -195,14 +195,14 @@ class KinematicMotionModel(MotionModel):
         """Derivative order of each base variable."""
         return dict(self._derivative_orders)
 
-    def transition_matrix(self, dt: float) -> FloatArray:
+    def transition_matrix(self, dt: float) -> Float64Array:
         """Discrete transition matrix ``F(dt)``."""
         return self._evaluate(self._transition_terms, dt)
 
     @override
     def transition(
-        self, states: FloatArray, dt: float, control: FloatArray | None = None
-    ) -> FloatArray:
+        self, states: Float64Array, dt: float, control: Float64Array | None = None
+    ) -> Float64Array:
         """
         Apply ``F(dt) x``.
 
@@ -213,23 +213,23 @@ class KinematicMotionModel(MotionModel):
         """
         if control is not None:
             raise ValueError("KinematicMotionModel does not accept a control input")
-        propagated: FloatArray = states @ self.transition_matrix(dt).T
+        propagated: Float64Array = states @ self.transition_matrix(dt).T
         return propagated
 
     @override
     def jacobian(
-        self, mean: FloatArray, dt: float, control: FloatArray | None = None
-    ) -> FloatArray:
+        self, mean: Float64Array, dt: float, control: Float64Array | None = None
+    ) -> Float64Array:
         """Return ``F(dt)``."""
         return self.transition_matrix(dt)
 
     @override
-    def process_noise(self, mean: FloatArray, dt: float) -> FloatArray:
+    def process_noise(self, mean: Float64Array, dt: float) -> Float64Array:
         """Discretized white-noise covariance ``Q(dt)``; ``dt`` is taken by magnitude."""
         return self._evaluate(self._noise_terms, abs(dt))
 
 
-type _PolynomialTerms = tuple[IntArray, IntArray, FloatArray, FloatArray]
+type _PolynomialTerms = tuple[IndexArray, IndexArray, Float64Array, Float64Array]
 
 
 def _as_terms(terms: list[tuple[int, int, int, float]]) -> _PolynomialTerms:

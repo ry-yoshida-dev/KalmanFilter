@@ -7,12 +7,12 @@ from collections.abc import Callable
 from typing import override
 
 import numpy as np
+from array_type import BoolArray, Float64Array
 from numpy.typing import ArrayLike
 from scipy.linalg import cho_factor, cho_solve
 
 from .._arrays import as_covariance, as_vector
 from .._numerics import symmetrize
-from ..array_types import BoolArray, FloatArray
 from ..models import MeasurementModel, MotionModel
 from ..parameters import (
     ErrorCovarianceMatrix,
@@ -92,8 +92,8 @@ class KalmanFilter(ABC):
         self._motion_model: MotionModel = motion_model
         self._measurement_model: MeasurementModel = measurement_model
         self.fading_memory_factor: float = fading_memory_factor
-        self._state: FloatArray = _as_state(x, motion_model.dimension)
-        self._covariance: FloatArray = as_covariance(P, "P", motion_model.dimension)
+        self._state: Float64Array = _as_state(x, motion_model.dimension)
+        self._covariance: Float64Array = as_covariance(P, "P", motion_model.dimension)
         self._transition_matrix: StateTransitionMatrix | None = None
         self._process_noise: ProcessNoiseCovariance | None = None
         self._measurement_matrix: MeasurementMatrix | None = None
@@ -271,7 +271,7 @@ class KalmanFilter(ABC):
         self._correct(observation, is_observed, model)
 
     def _correct(
-        self, observation: FloatArray, is_observed: BoolArray, model: MeasurementModel
+        self, observation: Float64Array, is_observed: BoolArray, model: MeasurementModel
     ) -> None:
         """
         Apply the measurement correction to the stored prior.
@@ -286,10 +286,10 @@ class KalmanFilter(ABC):
 
     def _iterate_correction(
         self,
-        observation: FloatArray,
+        observation: Float64Array,
         is_observed: BoolArray,
         model: MeasurementModel,
-        relinearize: Callable[[FloatArray, FloatArray], Projection],
+        relinearize: Callable[[Float64Array, Float64Array], Projection],
         max_iterations: int,
         tolerance: float,
     ) -> None:
@@ -315,10 +315,10 @@ class KalmanFilter(ABC):
 
     def _apply_projection(
         self,
-        prior_x: FloatArray,
-        prior_P: FloatArray,
+        prior_x: Float64Array,
+        prior_P: Float64Array,
         projection: Projection,
-        observation: FloatArray,
+        observation: Float64Array,
         is_observed: BoolArray,
         model: MeasurementModel,
     ) -> None:
@@ -336,7 +336,7 @@ class KalmanFilter(ABC):
         noise_covariance = projection.R[np.ix_(observed, observed)]
 
         factor = cho_factor(innovation_covariance, lower=True, check_finite=False)
-        gain: FloatArray = cho_solve(factor, cross_covariance.T, check_finite=False).T
+        gain: Float64Array = cho_solve(factor, cross_covariance.T, check_finite=False).T
         posterior_x = self.motion_model.add(prior_x, gain @ innovation)
         if not np.all(np.isfinite(posterior_x)):
             raise ValueError("posterior state is not finite; check the models and measurements")
@@ -371,12 +371,12 @@ class KalmanFilter(ABC):
 
     @abstractmethod
     def _propagate(
-        self, x: FloatArray, P: FloatArray, dt: float, control: FloatArray | None
+        self, x: Float64Array, P: Float64Array, dt: float, control: Float64Array | None
     ) -> Propagation:
         """Propagate the estimate through the motion model and add process noise."""
 
     @abstractmethod
-    def _project(self, x: FloatArray, P: FloatArray, model: MeasurementModel) -> Projection:
+    def _project(self, x: Float64Array, P: Float64Array, model: MeasurementModel) -> Projection:
         """Project the estimate into the measurement space of ``model``."""
 
     @override
@@ -400,7 +400,7 @@ class KalmanFilter(ABC):
         return "\n".join(rows)
 
 
-def _as_state(value: ArrayLike, dimension: int) -> FloatArray:
+def _as_state(value: ArrayLike, dimension: int) -> Float64Array:
     """Validated copy of a state estimate."""
     state = as_vector(value, "x", dimension)
     if not np.all(np.isfinite(state)):

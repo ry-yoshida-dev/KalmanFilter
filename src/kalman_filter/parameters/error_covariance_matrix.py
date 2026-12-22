@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from array_type import Float64Array
 
-from ..array_types import FloatArray
 from ..models import StateLayout
 from .parameter import KalmanFilterParameter
 
@@ -21,7 +21,7 @@ class ErrorCovarianceMatrix(KalmanFilterParameter):
 
     Attributes
     ----------
-    value : FloatArray
+    value : Float64Array
         Covariance with shape ``(n, n)``.
     layout : StateLayout
         Variable names of the state.
@@ -107,7 +107,7 @@ class ErrorCovarianceMatrix(KalmanFilterParameter):
         return float(np.sqrt(self.value[index, index]))
 
     @property
-    def standard_deviations(self) -> FloatArray:
+    def standard_deviations(self) -> Float64Array:
         """Standard deviations of all variables with shape ``(n,)``."""
-        result: FloatArray = np.sqrt(np.diag(self.value))
+        result: Float64Array = np.sqrt(np.diag(self.value))
         return result

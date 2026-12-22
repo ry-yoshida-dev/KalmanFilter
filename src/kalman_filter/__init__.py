@@ -1,6 +1,7 @@
 """Kalman filters (KF, EKF, UKF, and iterated variants) with directly accessible parameters."""
 
-from .array_types import BoolArray, FloatArray, IntArray
+from array_type import BoolArray, Float64Array, IndexArray
+
 from .filters import (
     CovarianceUpdate,
     CubatureSigmaPointScheme,
@@ -53,13 +54,13 @@ __all__ = [
     "ErrorCovarianceMatrix",
     "ExtendedKalmanFilter",
     "FifthDegreeCubatureSigmaPointScheme",
-    "FloatArray",
+    "Float64Array",
     "FunctionMeasurementModel",
     "FunctionMotionModel",
     "GaussHermiteSigmaPointScheme",
+    "IndexArray",
     "Innovation",
     "InnovationCovarianceMatrix",
-    "IntArray",
     "IteratedExtendedKalmanFilter",
     "IteratedUnscentedKalmanFilter",
     "KalmanFilter",

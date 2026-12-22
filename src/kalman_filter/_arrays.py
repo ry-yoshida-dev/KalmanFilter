@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 import numpy as np
+from array_type import Float64Array
 from numpy.typing import ArrayLike
-
-from .array_types import FloatArray
 
 _SYMMETRY_TOLERANCE: float = 1e-9
 _SEMIDEFINITE_TOLERANCE: float = float(np.sqrt(np.finfo(np.float64).eps))
 
 
-def as_vector(value: ArrayLike, name: str, dimension: int | None = None) -> FloatArray:
+def as_vector(value: ArrayLike, name: str, dimension: int | None = None) -> Float64Array:
     """
     Convert ``value`` into a 1-D float64 copy and check its length.
 
@@ -31,7 +30,7 @@ def as_vector(value: ArrayLike, name: str, dimension: int | None = None) -> Floa
     return vector
 
 
-def as_matrix(value: ArrayLike, name: str, shape: tuple[int, int] | None = None) -> FloatArray:
+def as_matrix(value: ArrayLike, name: str, shape: tuple[int, int] | None = None) -> Float64Array:
     """Convert ``value`` into a 2-D float64 copy and check its shape."""
     matrix = np.array(value, dtype=np.float64)
     if matrix.ndim != 2:
@@ -41,7 +40,7 @@ def as_matrix(value: ArrayLike, name: str, shape: tuple[int, int] | None = None)
     return matrix
 
 
-def as_covariance(value: ArrayLike, name: str, dimension: int | None = None) -> FloatArray:
+def as_covariance(value: ArrayLike, name: str, dimension: int | None = None) -> Float64Array:
     """
     Convert ``value`` into a symmetric covariance matrix.
 
@@ -50,7 +49,7 @@ def as_covariance(value: ArrayLike, name: str, dimension: int | None = None) -> 
     array = np.array(value, dtype=np.float64)
     if array.ndim == 0:
         array = array.reshape(1)
-    matrix: FloatArray = np.diag(array) if array.ndim == 1 else array
+    matrix: Float64Array = np.diag(array) if array.ndim == 1 else array
     if matrix.ndim != 2 or matrix.shape[0] != matrix.shape[1]:
         raise ValueError(f"{name} must be a square matrix or a 1-D variance vector")
     if dimension is not None and matrix.shape[0] != dimension:
@@ -59,7 +58,7 @@ def as_covariance(value: ArrayLike, name: str, dimension: int | None = None) -> 
     return matrix
 
 
-def check_covariance_values(matrix: FloatArray, name: str) -> None:
+def check_covariance_values(matrix: Float64Array, name: str) -> None:
     """
     Check an ``(n, n)`` covariance for finiteness, symmetry, and positive semi-definiteness.
 
@@ -86,7 +85,7 @@ def check_covariance_values(matrix: FloatArray, name: str) -> None:
 
 def as_returned(
     value: ArrayLike, name: str, shape: tuple[int, ...], is_batch: bool = False
-) -> FloatArray:
+) -> Float64Array:
     """
     Convert the return value of a user-supplied function into a float array of ``shape``.
 
@@ -107,7 +106,7 @@ def as_returned(
     return array
 
 
-def read_only(array: FloatArray) -> FloatArray:
+def read_only(array: Float64Array) -> Float64Array:
     """Mark ``array`` as read-only and return it."""
     array.flags.writeable = False
     return array

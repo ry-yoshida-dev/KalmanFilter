@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import override
 
+from array_type import BoolArray, Float64Array
 from numpy.typing import ArrayLike
 
-from ...array_types import BoolArray, FloatArray
 from ...models import MeasurementModel, MotionModel
 from ..covariance_update import CovarianceUpdate
 from .extended import ExtendedKalmanFilter
@@ -77,7 +77,7 @@ class IteratedExtendedKalmanFilter(ExtendedKalmanFilter):
 
     @override
     def _correct(
-        self, observation: FloatArray, is_observed: BoolArray, model: MeasurementModel
+        self, observation: Float64Array, is_observed: BoolArray, model: MeasurementModel
     ) -> None:
         prior_x, prior_P = self._state, self._covariance
         self._iterate_correction(

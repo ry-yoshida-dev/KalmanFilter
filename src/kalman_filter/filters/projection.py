@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..array_types import FloatArray
+from array_type import Float64Array
 
 
 @dataclass(frozen=True)
@@ -14,22 +14,22 @@ class Projection:
 
     Attributes
     ----------
-    z : FloatArray
+    z : Float64Array
         Expected measurement with shape ``(m,)``.
-    S : FloatArray
+    S : Float64Array
         Innovation covariance with shape ``(m, m)``.
-    cross_covariance : FloatArray
+    cross_covariance : Float64Array
         State-measurement cross covariance ``P H^T`` with shape ``(n, m)``.
-    H : FloatArray
+    H : Float64Array
         Measurement matrix with shape ``(m, n)``: the Jacobian of the
         measurement model, or its statistical linearization for sigma point
         filters.
-    R : FloatArray
+    R : Float64Array
         Measurement noise covariance of the sensor with shape ``(m, m)``.
     """
 
-    z: FloatArray
-    S: FloatArray
-    cross_covariance: FloatArray
-    H: FloatArray
-    R: FloatArray
+    z: Float64Array
+    S: Float64Array
+    cross_covariance: Float64Array
+    H: Float64Array
+    R: Float64Array

@@ -14,6 +14,6 @@ class MeasurementMatrix(KalmanFilterParameter):
 
     Attributes
     ----------
-    value : FloatArray
+    value : Float64Array
         Matrix with shape ``(observed, n)``.
     """

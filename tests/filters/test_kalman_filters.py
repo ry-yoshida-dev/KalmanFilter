@@ -14,7 +14,7 @@ from kalman_filter import (
     CubatureSigmaPointScheme,
     ExtendedKalmanFilter,
     FifthDegreeCubatureSigmaPointScheme,
-    FloatArray,
+    Float64Array,
     FunctionMeasurementModel,
     FunctionMotionModel,
     GaussHermiteSigmaPointScheme,
@@ -31,7 +31,7 @@ from kalman_filter import (
     UnscentedKalmanFilter,
 )
 
-type Simulate = Callable[..., tuple[FloatArray, FloatArray]]
+type Simulate = Callable[..., tuple[Float64Array, Float64Array]]
 
 
 def test_scalar_filter_matches_closed_form() -> None:
@@ -246,7 +246,7 @@ def test_invalid_steps_are_rejected(linear_filter: LinearKalmanFilter) -> None:
 def test_linear_filter_accepts_only_linear_models(
     linear_filter: LinearKalmanFilter,
     constant_velocity_model: KinematicMotionModel,
-    initial_x: FloatArray,
+    initial_x: Float64Array,
 ) -> None:
     range_sensor = RangeBearingMeasurementModel([0, 1], [0.1, 0.01])
     with pytest.raises(TypeError, match="LinearMeasurementModel"):
@@ -290,7 +290,7 @@ def test_function_model_that_is_not_vectorized_gets_a_hint() -> None:
 
 
 def test_measurement_of_the_wrong_size_is_rejected(
-    constant_velocity_model: KinematicMotionModel, initial_x: FloatArray
+    constant_velocity_model: KinematicMotionModel, initial_x: Float64Array
 ) -> None:
     wrong_size = FunctionMeasurementModel(
         measure=lambda states: states[..., :1], noise_covariance=[1.0, 1.0], dimension=2
@@ -370,7 +370,7 @@ def test_nonlinear_filters_track_turning_target(filter_type: str, simulate: Simu
             kf = UnscentedKalmanFilter(
                 motion, radar, x, P, sigma_point_scheme=CubatureSigmaPointScheme()
             )
-    errors: list[FloatArray] = []
+    errors: list[Float64Array] = []
     for step, z in enumerate(measurements):
         if step > 0:
             kf.predict(0.1)

@@ -14,6 +14,6 @@ class ProcessNoiseCovariance(KalmanFilterParameter):
 
     Attributes
     ----------
-    value : FloatArray
+    value : Float64Array
         Covariance with shape ``(n, n)``.
     """

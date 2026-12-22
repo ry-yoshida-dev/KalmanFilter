@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import override
 
+from array_type import BoolArray, Float64Array
 from numpy.typing import ArrayLike
 
 from ..._numerics import symmetrize
-from ...array_types import BoolArray, FloatArray
 from ...models import MeasurementModel, MotionModel
 from ..projection import Projection
 from ..sigma_point_scheme import SigmaPointScheme
@@ -82,7 +82,7 @@ class IteratedUnscentedKalmanFilter(UnscentedKalmanFilter):
 
     @override
     def _correct(
-        self, observation: FloatArray, is_observed: BoolArray, model: MeasurementModel
+        self, observation: Float64Array, is_observed: BoolArray, model: MeasurementModel
     ) -> None:
         prior_x, prior_P = self._state, self._covariance
         self._iterate_correction(
@@ -96,10 +96,10 @@ class IteratedUnscentedKalmanFilter(UnscentedKalmanFilter):
 
     def _fit_at(
         self,
-        x: FloatArray,
-        P: FloatArray,
-        linearization_x: FloatArray,
-        linearization_P: FloatArray,
+        x: Float64Array,
+        P: Float64Array,
+        linearization_x: Float64Array,
+        linearization_P: Float64Array,
         model: MeasurementModel,
     ) -> Projection:
         """Statistical linear regression of ``model`` over the posterior, against the prior."""

@@ -5,10 +5,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import override
 
+from array_type import Float64Array
 from numpy.typing import ArrayLike
 
 from ..._arrays import as_covariance, as_matrix, as_vector, read_only
-from ...array_types import FloatArray
 from ..motion_model import MotionModel
 from ..state_layout import StateLayout
 
@@ -57,11 +57,11 @@ class LinearMotionModel(MotionModel):
         dimension = transition.shape[0]
         if transition.shape != (dimension, dimension):
             raise ValueError(f"transition_matrix must be square, got {transition.shape}")
-        self._transition_matrix: FloatArray = read_only(transition)
-        self._process_noise_covariance: FloatArray = read_only(
+        self._transition_matrix: Float64Array = read_only(transition)
+        self._process_noise_covariance: Float64Array = read_only(
             as_covariance(process_noise_covariance, "process_noise_covariance", dimension)
         )
-        self._control_matrix: FloatArray | None = None
+        self._control_matrix: Float64Array | None = None
         if control_matrix is not None:
             control = as_matrix(control_matrix, "control_matrix")
             if control.shape[0] != dimension:
@@ -80,19 +80,19 @@ class LinearMotionModel(MotionModel):
         return self._layout
 
     @property
-    def transition_matrix(self) -> FloatArray:
+    def transition_matrix(self) -> Float64Array:
         """State transition matrix ``F``."""
         return self._transition_matrix
 
     @property
-    def control_matrix(self) -> FloatArray | None:
+    def control_matrix(self) -> Float64Array | None:
         """Control input matrix ``B``, or ``None`` when the model has no control input."""
         return self._control_matrix
 
     @override
     def transition(
-        self, states: FloatArray, dt: float, control: FloatArray | None = None
-    ) -> FloatArray:
+        self, states: Float64Array, dt: float, control: Float64Array | None = None
+    ) -> Float64Array:
         """
         Apply ``F x + B u``.
 
@@ -102,7 +102,7 @@ class LinearMotionModel(MotionModel):
             If ``control`` is given but the model has no control matrix, or
             ``control`` does not have one entry per column of ``B``.
         """
-        propagated: FloatArray = states @ self._transition_matrix.T
+        propagated: Float64Array = states @ self._transition_matrix.T
         if control is None:
             return propagated
         if self._control_matrix is None:
@@ -112,12 +112,12 @@ class LinearMotionModel(MotionModel):
 
     @override
     def jacobian(
-        self, mean: FloatArray, dt: float, control: FloatArray | None = None
-    ) -> FloatArray:
+        self, mean: Float64Array, dt: float, control: Float64Array | None = None
+    ) -> Float64Array:
         """Return ``F``."""
         return self._transition_matrix
 
     @override
-    def process_noise(self, mean: FloatArray, dt: float) -> FloatArray:
+    def process_noise(self, mean: Float64Array, dt: float) -> Float64Array:
         """Return the constant ``Q``."""
         return self._process_noise_covariance

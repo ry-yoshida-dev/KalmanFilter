@@ -11,7 +11,7 @@ from scipy.linalg import solve_discrete_are
 from kalman_filter import (
     CovarianceUpdate,
     ExtendedKalmanFilter,
-    FloatArray,
+    Float64Array,
     KalmanFilter,
     KinematicMotionModel,
     LinearMeasurementModel,
@@ -20,7 +20,7 @@ from kalman_filter import (
 )
 
 _FilterFactory = Callable[
-    [KinematicMotionModel | LinearMotionModel, LinearMeasurementModel, FloatArray, FloatArray],
+    [KinematicMotionModel | LinearMotionModel, LinearMeasurementModel, Float64Array, Float64Array],
     KalmanFilter,
 ]
 
@@ -35,11 +35,11 @@ _STABLE_FORMS = ("extended_joseph",)
 
 
 def _posteriors(
-    kf: KalmanFilter, measurements: FloatArray, dt: float
-) -> tuple[FloatArray, FloatArray, FloatArray]:
+    kf: KalmanFilter, measurements: Float64Array, dt: float
+) -> tuple[Float64Array, Float64Array, Float64Array]:
     """Posterior means and covariances of every step, and the last prior covariance."""
-    means: list[FloatArray] = []
-    covariances: list[FloatArray] = []
+    means: list[Float64Array] = []
+    covariances: list[Float64Array] = []
     prior_covariance = kf.P.value
     for step, z in enumerate(measurements):
         if step > 0:
@@ -107,7 +107,7 @@ def test_large_coordinates_do_not_change_the_estimate(name: str) -> None:
     motion = KinematicMotionModel.constant_velocity(["x", "y"], noise_intensity=0.5)
     sensor = LinearMeasurementModel.from_observed_states(motion.layout, ["x", "y"], [0.25, 0.25])
     measurements = np.random.default_rng(3).normal(size=(50, 2))
-    offset: FloatArray = np.array([1e7, -1e7, 0.0, 0.0])
+    offset: Float64Array = np.array([1e7, -1e7, 0.0, 0.0])
     initial_mean = np.array([0.0, 0.0, 1.0, 1.0])
 
     near_filter = _FILTER_FACTORIES[name](motion, sensor, initial_mean, np.eye(4))

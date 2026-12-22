@@ -5,10 +5,11 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 
-from .._numerics import addition, numerical_jacobian
-from ..array_types import FloatArray
+from array_type import Float64Array
 
-type StateAddition = Callable[[FloatArray, FloatArray], FloatArray]
+from .._numerics import addition, numerical_jacobian
+
+type StateAddition = Callable[[Float64Array, Float64Array], Float64Array]
 
 
 class MeasurementModel(ABC):
@@ -25,22 +26,22 @@ class MeasurementModel(ABC):
         """Number of measurement components ``m``."""
 
     @abstractmethod
-    def measure(self, states: FloatArray) -> FloatArray:
+    def measure(self, states: Float64Array) -> Float64Array:
         """
         Map states to expected measurements without noise.
 
         Parameters
         ----------
-        states : FloatArray
+        states : Float64Array
             States with shape ``(n,)`` or ``(k, n)``.
 
         Returns
         -------
-        FloatArray
+        Float64Array
             Expected measurements with shape ``(m,)`` or ``(k, m)``.
         """
 
-    def jacobian(self, mean: FloatArray, add: StateAddition = addition) -> FloatArray:
+    def jacobian(self, mean: Float64Array, add: StateAddition = addition) -> Float64Array:
         """
         Jacobian ``dh/dx`` at ``mean`` with shape ``(m, n)``.
 
@@ -53,7 +54,7 @@ class MeasurementModel(ABC):
 
         Parameters
         ----------
-        mean : FloatArray
+        mean : Float64Array
             Linearization point with shape ``(n,)``.
         add : StateAddition
             State addition ``(states, increments) -> states``; plain addition by default.
@@ -63,17 +64,17 @@ class MeasurementModel(ABC):
         )
 
     @abstractmethod
-    def noise_covariance(self, mean: FloatArray) -> FloatArray:
+    def noise_covariance(self, mean: Float64Array) -> Float64Array:
         """
         Measurement noise covariance ``R`` with shape ``(m, m)``.
 
         Parameters
         ----------
-        mean : FloatArray
+        mean : Float64Array
             Current state mean, for state-dependent noise.
         """
 
-    def residual(self, measurements: FloatArray, reference: FloatArray) -> FloatArray:
+    def residual(self, measurements: Float64Array, reference: Float64Array) -> Float64Array:
         """
         Difference ``measurements - reference`` in measurement space.
 
@@ -81,11 +82,11 @@ class MeasurementModel(ABC):
         """
         return measurements - reference
 
-    def mean(self, measurements: FloatArray, weights: FloatArray) -> FloatArray:
+    def mean(self, measurements: Float64Array, weights: Float64Array) -> Float64Array:
         """
         Weighted mean of measurements with shape ``(k, m)``.
 
         Override it to average angular components on the circle.
         """
-        result: FloatArray = weights @ measurements
+        result: Float64Array = weights @ measurements
         return result

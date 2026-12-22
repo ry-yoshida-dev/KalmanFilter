@@ -6,8 +6,8 @@ from collections.abc import Iterator, Sequence
 from typing import override
 
 import numpy as np
+from array_type import IndexArray
 
-from ..array_types import IntArray
 from .state_role import StateRole
 
 
@@ -79,7 +79,7 @@ class StateLayout:
             raise KeyError(f"unknown variable {name!r}; available: {list(self._names)}")
         return self._index_by_name[name]
 
-    def indices(self, names: Sequence[str]) -> IntArray:
+    def indices(self, names: Sequence[str]) -> IndexArray:
         """
         Indices of several variables, in the given order.
 
@@ -117,7 +117,7 @@ class StateLayout:
             name.removesuffix(role.suffix) for name in self._names if name.endswith(role.suffix)
         )
 
-    def role_indices(self, role: StateRole) -> IntArray:
+    def role_indices(self, role: StateRole) -> IndexArray:
         """Indices of all variables in ``role``, in state order."""
         return np.array(
             [self.role_index(role, variable) for variable in self.role_variables(role)],

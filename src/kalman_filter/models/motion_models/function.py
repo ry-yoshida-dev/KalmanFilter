@@ -6,19 +6,19 @@ from collections.abc import Callable, Sequence
 from typing import override
 
 import numpy as np
+from array_type import Float64Array
 from numpy.typing import ArrayLike
 
 from ..._arrays import as_covariance, as_returned, read_only
-from ...array_types import FloatArray
 from ..motion_model import MotionModel
 from ..state_layout import StateLayout
 
-type TransitionFunction = Callable[[FloatArray, float, FloatArray | None], FloatArray]
-type TransitionJacobianFunction = Callable[[FloatArray, float, FloatArray | None], FloatArray]
-type ProcessNoiseFunction = Callable[[FloatArray, float], FloatArray]
-type StateResidualFunction = Callable[[FloatArray, FloatArray], FloatArray]
-type StateAddFunction = Callable[[FloatArray, FloatArray], FloatArray]
-type StateMeanFunction = Callable[[FloatArray, FloatArray], FloatArray]
+type TransitionFunction = Callable[[Float64Array, float, Float64Array | None], Float64Array]
+type TransitionJacobianFunction = Callable[[Float64Array, float, Float64Array | None], Float64Array]
+type ProcessNoiseFunction = Callable[[Float64Array, float], Float64Array]
+type StateResidualFunction = Callable[[Float64Array, Float64Array], Float64Array]
+type StateAddFunction = Callable[[Float64Array, Float64Array], Float64Array]
+type StateMeanFunction = Callable[[Float64Array, Float64Array], Float64Array]
 
 
 class FunctionMotionModel(MotionModel):
@@ -105,8 +105,8 @@ class FunctionMotionModel(MotionModel):
 
     @override
     def transition(
-        self, states: FloatArray, dt: float, control: FloatArray | None = None
-    ) -> FloatArray:
+        self, states: Float64Array, dt: float, control: Float64Array | None = None
+    ) -> Float64Array:
         """
         Evaluate the user transition function.
 
@@ -129,8 +129,8 @@ class FunctionMotionModel(MotionModel):
 
     @override
     def jacobian(
-        self, mean: FloatArray, dt: float, control: FloatArray | None = None
-    ) -> FloatArray:
+        self, mean: Float64Array, dt: float, control: Float64Array | None = None
+    ) -> Float64Array:
         """
         Analytic Jacobian if supplied, otherwise finite differences.
 
@@ -145,7 +145,7 @@ class FunctionMotionModel(MotionModel):
         return as_returned(self._jacobian(mean, dt, control), "jacobian", shape)
 
     @override
-    def process_noise(self, mean: FloatArray, dt: float) -> FloatArray:
+    def process_noise(self, mean: Float64Array, dt: float) -> Float64Array:
         """
         Constant ``Q`` or the user noise function evaluated at ``(mean, dt)``.
 
@@ -158,21 +158,21 @@ class FunctionMotionModel(MotionModel):
         return as_returned(self._process_noise(mean, dt), "process_noise", shape)
 
     @override
-    def residual(self, states: FloatArray, reference: FloatArray) -> FloatArray:
+    def residual(self, states: Float64Array, reference: Float64Array) -> Float64Array:
         """User residual if supplied, otherwise plain subtraction."""
         if self._residual is None:
             return super().residual(states, reference)
         return np.asarray(self._residual(states, reference), dtype=np.float64)
 
     @override
-    def add(self, states: FloatArray, increments: FloatArray) -> FloatArray:
+    def add(self, states: Float64Array, increments: Float64Array) -> Float64Array:
         """User addition if supplied, otherwise plain addition."""
         if self._add is None:
             return super().add(states, increments)
         return np.asarray(self._add(states, increments), dtype=np.float64)
 
     @override
-    def mean(self, states: FloatArray, weights: FloatArray) -> FloatArray:
+    def mean(self, states: Float64Array, weights: Float64Array) -> Float64Array:
         """User mean if supplied, otherwise the linear weighted mean."""
         if self._mean is None:
             return super().mean(states, weights)

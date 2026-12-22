@@ -7,7 +7,7 @@ import pytest
 
 from kalman_filter import (
     ExtendedKalmanFilter,
-    FloatArray,
+    Float64Array,
     FunctionMeasurementModel,
     IteratedExtendedKalmanFilter,
     IteratedUnscentedKalmanFilter,
@@ -37,10 +37,10 @@ def _range_sensor() -> FunctionMeasurementModel:
 def _exact_posterior_mean(prior_x: float, prior_P: float, measurement: float) -> float:
     """Posterior mean of the scalar cubic model by numerical integration."""
     grid = np.linspace(-6.0, 8.0, 200_001)
-    log_density: FloatArray = (
+    log_density: Float64Array = (
         -0.5 * (grid - prior_x) ** 2 / prior_P - 0.5 * (measurement - grid**3) ** 2 / 0.1
     )
-    density: FloatArray = np.exp(log_density - np.max(log_density))
+    density: Float64Array = np.exp(log_density - np.max(log_density))
     mean: float = float(np.sum(grid * density) / np.sum(density))
     return mean
 
@@ -72,11 +72,11 @@ def test_iterated_extended_update_is_the_maximum_a_posteriori_state() -> None:
     measurement = np.array([2.0])
 
     # Stationarity of the MAP objective: P^-1 (x - x0) = H^T R^-1 (z - h(x)).
-    def gradient(state: FloatArray) -> FloatArray:
+    def gradient(state: Float64Array) -> Float64Array:
         jacobian = sensor.jacobian(state)
         prior_term = np.linalg.solve(prior_P, state - prior_x)
         residual = (measurement - sensor.measure(state)) / 1e-4
-        result: FloatArray = prior_term - jacobian.T @ residual
+        result: Float64Array = prior_term - jacobian.T @ residual
         return result
 
     iterated = IteratedExtendedKalmanFilter(motion, sensor, prior_x, prior_P)
