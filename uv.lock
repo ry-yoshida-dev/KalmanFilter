@@ -9,7 +9,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-15T02:36:23.610553Z"
+exclude-newer = "2026-12-15T02:39:36.99675Z"
 exclude-newer-span = "P7D"
 
 [[package]]
@@ -136,7 +136,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "array-type", git = "https://github.com/ry-yoshida-dev/ArrayType.git?rev=9000dfb88da405c2bff976895afdfff6a76096b4" },
-    { name = "numpy", specifier = ">=1.26" },
+    { name = "numpy", specifier = ">=2.2" },
     { name = "scipy", specifier = ">=1.11" },
 ]
 
