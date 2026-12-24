@@ -8,6 +8,7 @@ Models describe how the state moves and how sensors see it. Filters hold the est
 | Category | Contents |
 | -------- | -------- |
 | [Filters](src/kalman_filter/filters/README.md) | Kalman filter (`LinearKalmanFilter`), extended KF, iterated EKF, unscented KF and iterated UKF with Merwe-scaled, cubature (third or fifth degree), or Gauss-Hermite sigma points; Joseph or standard covariance update, fading memory, NaN-masked partial measurements |
+| [Batch](src/kalman_filter/batch/README.md) | `BatchLinearKalmanFilter`: linear predict, update, and Mahalanobis gating vectorized over many independent estimates (e.g. one per tracked object), with shared or per-row matrices and per-row NaN masking |
 | [Models](src/kalman_filter/models/README.md) | Linear, kinematic (constant velocity / acceleration / jerk with exact `F(dt)`, `Q(dt)`), CTRV, continuous-time SDE, and function-defined motion; linear, range-bearing, and function-defined measurements |
 
 ## Installation

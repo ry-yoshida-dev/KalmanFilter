@@ -2,6 +2,7 @@
 
 from array_type import BoolArray, Float64Array, IndexArray
 
+from .batch import BatchEstimate, BatchLinearKalmanFilter, BatchProjection
 from .filters import (
     CovarianceUpdate,
     CubatureSigmaPointScheme,
@@ -46,6 +47,9 @@ from .parameters import (
 )
 
 __all__ = [
+    "BatchEstimate",
+    "BatchLinearKalmanFilter",
+    "BatchProjection",
     "BoolArray",
     "ConstantTurnRateVelocityMotionModel",
     "ContinuousTimeMotionModel",

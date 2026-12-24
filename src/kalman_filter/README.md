@@ -13,3 +13,4 @@ Package root. Models describe the system, and filters hold the estimate and ever
 | [`models/`](./models/README.md) | Motion and measurement models |
 | [`parameters/`](./parameters/README.md) | One container per filter parameter (`StateVector`, `ErrorCovarianceMatrix`, `KalmanGain`, ...) |
 | [`filters/`](./filters/README.md) | Kalman, extended, unscented, and iterated filters |
+| [`batch/`](./batch/README.md) | Linear Kalman filter steps vectorized over many independent estimates |
