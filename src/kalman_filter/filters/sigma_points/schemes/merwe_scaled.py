@@ -37,6 +37,7 @@ class MerweScaledSigmaPointScheme(SigmaPointScheme, method=SigmaPointMethod.MERW
     kappa: float = 0.0
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         ParameterValidator.require_finite_numbers(
             alpha=self.alpha, beta=self.beta, kappa=self.kappa
         )

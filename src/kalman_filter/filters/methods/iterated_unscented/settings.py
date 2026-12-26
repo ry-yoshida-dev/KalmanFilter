@@ -42,6 +42,7 @@ class IteratedUnscentedKalmanFilterSettings(
 
     @override
     def __post_init__(self) -> None:
+        """Validate the fields."""
         super().__post_init__()
         ParameterValidator.require_integers(max_iterations=self.max_iterations)
         ParameterValidator.require_real_numbers(tolerance=self.tolerance)

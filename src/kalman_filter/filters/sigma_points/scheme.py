@@ -33,6 +33,7 @@ class SigmaPointScheme(ABC):
     _types: ClassVar[dict[SigmaPointMethod, type[SigmaPointScheme]]] = {}
 
     def __init_subclass__(cls, *, method: SigmaPointMethod) -> None:
+        """Register the subclass under its method."""
         super().__init_subclass__()
         if method in SigmaPointScheme._types:
             raise TypeError(f"{method.value} already has a sigma point scheme")

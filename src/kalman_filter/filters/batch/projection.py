@@ -25,6 +25,7 @@ class BatchProjection:
     S: Float64Array
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         if self.z.ndim != 2:
             raise ValueError(f"z must have shape (N, m), got {self.z.shape}")
         rows, dimension = self.z.shape

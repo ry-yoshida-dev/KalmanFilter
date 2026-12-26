@@ -46,6 +46,7 @@ class KalmanFilterParameter(NDArrayOperatorsMixin, ABC):
         return len(self.value)
 
     def __array__(self, dtype: DTypeLike | None = None, copy: bool | None = None) -> Float64Array:
+        """Return the raw array, for NumPy functions."""
         array: Float64Array = np.asarray(self.value, dtype=dtype)
         return array.copy() if copy else array
 

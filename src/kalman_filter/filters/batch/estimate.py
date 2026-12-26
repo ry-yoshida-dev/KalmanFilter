@@ -24,6 +24,7 @@ class BatchEstimate:
     P: Float64Array
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         if self.x.ndim != 2:
             raise ValueError(f"x must have shape (N, n), got {self.x.shape}")
         rows, dimension = self.x.shape

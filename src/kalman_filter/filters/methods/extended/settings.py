@@ -34,6 +34,7 @@ class ExtendedKalmanFilterSettings(KalmanFilterSettings, method=KalmanFilterMeth
 
     @override
     def __post_init__(self) -> None:
+        """Validate the fields."""
         super().__post_init__()
         ParameterValidator.require_instances(
             CovarianceUpdate, covariance_update=self.covariance_update

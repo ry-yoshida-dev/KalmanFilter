@@ -38,7 +38,7 @@ def position_sensor(constant_velocity_model: KinematicMotionModel) -> LinearMeas
 
 @pytest.fixture
 def initial_x() -> Float64Array:
-    """Initial constant-velocity state."""
+    """Return the initial constant-velocity state."""
     return np.array([0.0, 0.0, 1.0, 0.5])
 
 
@@ -55,7 +55,7 @@ def linear_filter(
     initial_x: Float64Array,
     initial_covariance: Float64Array,
 ) -> LinearKalmanFilter:
-    """Standard Kalman filter on a broad prior."""
+    """Build a standard Kalman filter on a broad prior."""
     return LinearKalmanFilter(
         constant_velocity_model, position_sensor, initial_x, initial_covariance
     )
@@ -69,7 +69,7 @@ def _simulate(
     dt: float,
     seed: int,
 ) -> tuple[Float64Array, Float64Array]:
-    """True states ``(steps, n)`` from ``initial`` and noisy measurements ``(steps, m)``."""
+    """Sample true states ``(steps, n)`` from ``initial`` and noisy measurements ``(steps, m)``."""
     generator = np.random.default_rng(seed)
     states = np.empty((steps, motion.dimension))
     states[0] = initial

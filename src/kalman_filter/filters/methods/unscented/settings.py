@@ -37,6 +37,7 @@ class UnscentedKalmanFilterSettings(KalmanFilterSettings, method=KalmanFilterMet
 
     @override
     def __post_init__(self) -> None:
+        """Validate the fields."""
         super().__post_init__()
         ParameterValidator.require_instances(
             SigmaPointSchemeConfig, sigma_point_scheme=self.sigma_point_scheme

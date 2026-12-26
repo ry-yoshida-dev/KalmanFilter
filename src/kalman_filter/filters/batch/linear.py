@@ -50,6 +50,7 @@ class BatchLinearKalmanFilter:
     fading_memory_factor: float = 1.0
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         ParameterValidator.require_instances(
             CovarianceUpdate, covariance_update=self.covariance_update
         )
@@ -233,7 +234,7 @@ class BatchLinearKalmanFilter:
 
     @staticmethod
     def _validate_estimate(x: Float64Array, P: Float64Array) -> tuple[int, int]:
-        """Number of rows and state dimension of matching states and covariances."""
+        """Return the number of rows and the state dimension of matching states and covariances."""
         if x.ndim != 2:
             raise ValueError(f"x must have shape (N, n), got {x.shape}")
         rows, dimension = x.shape

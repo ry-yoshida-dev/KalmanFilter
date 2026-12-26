@@ -42,6 +42,7 @@ class KalmanFilterSettings:
     fading_memory_factor: float = 1.0
 
     def __init_subclass__(cls, *, method: KalmanFilterMethod) -> None:
+        """Register the subclass under its method."""
         super().__init_subclass__()
         if method in KalmanFilterSettings._types:
             raise TypeError(f"{method.value} already has settings")
@@ -49,6 +50,7 @@ class KalmanFilterSettings:
         KalmanFilterSettings._types[method] = cls
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         if type(self) is KalmanFilterSettings:
             raise TypeError("KalmanFilterSettings is abstract; use the settings of a method")
         ParameterValidator.require_finite_numbers(fading_memory_factor=self.fading_memory_factor)

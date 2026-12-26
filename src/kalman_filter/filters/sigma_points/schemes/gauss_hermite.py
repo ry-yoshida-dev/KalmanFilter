@@ -44,6 +44,7 @@ class GaussHermiteSigmaPointScheme(SigmaPointScheme, method=SigmaPointMethod.GAU
     order: int = 3
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         ParameterValidator.require_integers(order=self.order)
         if self.order < 1:
             raise ValueError(f"order must be at least 1, got {self.order}")
@@ -68,7 +69,7 @@ class GaussHermiteSigmaPointScheme(SigmaPointScheme, method=SigmaPointMethod.GAU
     @staticmethod
     @cache
     def _product_rule(order: int, dimension: int) -> SigmaPoints:
-        """Cached product grid and weights for the standard normal distribution."""
+        """Build the cached product grid and weights for the standard normal distribution."""
         nodes, node_weights = hermegauss(order)
         node_weights = node_weights / np.sum(node_weights)
         grid = np.meshgrid(*([nodes] * dimension), indexing="ij")

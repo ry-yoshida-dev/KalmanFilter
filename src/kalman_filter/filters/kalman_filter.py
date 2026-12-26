@@ -390,7 +390,7 @@ class KalmanFilter(ABC):
         self, settings_type: type[SettingsType]
     ) -> SettingsType:
         """
-        Settings narrowed to the type the concrete filter was built with.
+        Return the settings narrowed to the type the concrete filter was built with.
 
         Raises
         ------
@@ -404,7 +404,7 @@ class KalmanFilter(ABC):
 
     @staticmethod
     def _as_state(value: ArrayLike, dimension: int) -> Float64Array:
-        """Validated copy of a state estimate."""
+        """Return a validated copy of a state estimate."""
         state = ArrayInput.vector(value, "x", dimension)
         if not np.all(np.isfinite(state)):
             raise ValueError(f"x must be finite, got {state}")

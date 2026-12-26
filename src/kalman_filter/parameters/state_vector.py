@@ -47,6 +47,7 @@ class StateVector(KalmanFilterParameter):
     layout: StateLayout
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         if self.value.shape != (self.layout.dimension,):
             raise ValueError(
                 f"state vector must have shape ({self.layout.dimension},), got {self.value.shape}"

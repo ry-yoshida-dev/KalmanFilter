@@ -40,6 +40,7 @@ class SigmaPointSchemeConfig:
     parameters: dict[str, object | None] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         ParameterValidator.require_instances(SigmaPointMethod, method=self.method)
         _ = self.build_scheme()
 

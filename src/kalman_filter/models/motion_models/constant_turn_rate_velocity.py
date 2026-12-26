@@ -45,6 +45,7 @@ class ConstantTurnRateVelocityMotionModel(MotionModel):
     yaw_acceleration_variance: float
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         ParameterValidator.require_finite_numbers(
             acceleration_variance=self.acceleration_variance,
             yaw_acceleration_variance=self.yaw_acceleration_variance,
