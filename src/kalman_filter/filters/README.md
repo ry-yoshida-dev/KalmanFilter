@@ -13,9 +13,8 @@ Kalman-type filters. Each filter holds its estimate `x`, `P` and the matrices of
 | [`propagation.py`](./propagation.py) | Prior produced by one prediction (`Propagation`), passed from subclasses to `KalmanFilter` |
 | [`projection.py`](./projection.py) | Predicted measurement as an affine model of the state (`Projection`), passed from subclasses to `KalmanFilter` |
 | [`covariance_update.py`](./covariance_update.py) | Joseph or standard covariance update (`CovarianceUpdate`) |
-| [`sigma_point_scheme.py`](./sigma_point_scheme.py) | Abstract sigma point placement (`SigmaPointScheme`) |
-| [`sigma_point_schemes/`](./sigma_point_schemes/README.md) | Merwe-scaled, cubature (third and fifth degree), and Gauss-Hermite sigma points |
-| [`sigma_points.py`](./sigma_points.py) | Weighted sigma point set (`SigmaPoints`) |
+| [`sigma_points/`](./sigma_points/README.md) | Sigma point schemes of the unscented filters |
+| [`batch/`](./batch/README.md) | Linear Kalman filter steps vectorized over many independent estimates |
 
 ## Examples
 

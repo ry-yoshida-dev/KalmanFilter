@@ -1,5 +1,6 @@
 """Kalman filters and their building blocks."""
 
+from .batch import BatchEstimate, BatchLinearKalmanFilter, BatchProjection
 from .covariance_update import CovarianceUpdate
 from .kalman_filter import KalmanFilter
 from .kalman_filters import (
@@ -9,16 +10,19 @@ from .kalman_filters import (
     LinearKalmanFilter,
     UnscentedKalmanFilter,
 )
-from .sigma_point_scheme import SigmaPointScheme
-from .sigma_point_schemes import (
+from .sigma_points import (
     CubatureSigmaPointScheme,
     FifthDegreeCubatureSigmaPointScheme,
     GaussHermiteSigmaPointScheme,
     MerweScaledSigmaPointScheme,
+    SigmaPoints,
+    SigmaPointScheme,
 )
-from .sigma_points import SigmaPoints
 
 __all__ = [
+    "BatchEstimate",
+    "BatchLinearKalmanFilter",
+    "BatchProjection",
     "CovarianceUpdate",
     "CubatureSigmaPointScheme",
     "ExtendedKalmanFilter",

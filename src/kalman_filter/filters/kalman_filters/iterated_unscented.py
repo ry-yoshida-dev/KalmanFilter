@@ -10,7 +10,7 @@ from numpy.typing import ArrayLike
 from ...covariance import Covariance
 from ...models import MeasurementModel, MotionModel
 from ..projection import Projection
-from ..sigma_point_scheme import SigmaPointScheme
+from ..sigma_points import SigmaPointScheme
 from .unscented import UnscentedKalmanFilter
 
 

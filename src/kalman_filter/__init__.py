@@ -2,8 +2,10 @@
 
 from array_type import BoolArray, Float64Array, IndexArray
 
-from .batch import BatchEstimate, BatchLinearKalmanFilter, BatchProjection
 from .filters import (
+    BatchEstimate,
+    BatchLinearKalmanFilter,
+    BatchProjection,
     CovarianceUpdate,
     CubatureSigmaPointScheme,
     ExtendedKalmanFilter,

@@ -9,8 +9,8 @@ from typing import override
 import numpy as np
 from numpy.polynomial.hermite_e import hermegauss
 
-from ..sigma_point_scheme import SigmaPointScheme
-from ..sigma_points import SigmaPoints
+from ..points import SigmaPoints
+from ..scheme import SigmaPointScheme
 
 _MAXIMUM_POINT_COUNT: int = 1_000_000
 

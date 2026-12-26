@@ -7,8 +7,8 @@ from dataclasses import dataclass
 import numpy as np
 from array_type import BoolArray, Float64Array
 
-from ..covariance import Covariance
-from ..filters.covariance_update import CovarianceUpdate
+from ...covariance import Covariance
+from ..covariance_update import CovarianceUpdate
 from .estimate import BatchEstimate
 from .projection import BatchProjection
 

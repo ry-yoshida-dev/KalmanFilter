@@ -1,4 +1,4 @@
-# sigma_point_schemes
+# schemes
 
 ## Overview
 

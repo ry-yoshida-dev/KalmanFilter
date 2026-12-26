@@ -14,8 +14,7 @@ from ...models import MeasurementModel, MotionModel
 from ..kalman_filter import KalmanFilter
 from ..projection import Projection
 from ..propagation import Propagation
-from ..sigma_point_scheme import SigmaPointScheme
-from ..sigma_point_schemes import MerweScaledSigmaPointScheme
+from ..sigma_points import MerweScaledSigmaPointScheme, SigmaPointScheme
 
 
 class UnscentedKalmanFilter(KalmanFilter):

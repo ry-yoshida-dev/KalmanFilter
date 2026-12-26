@@ -8,7 +8,7 @@ Linear Kalman filter steps applied to many independent estimates in one vectoriz
 
 | Component | Description |
 | --------- | ----------- |
-| [`linear_kalman_filter.py`](./linear_kalman_filter.py) | Vectorized predict, project, and update (`BatchLinearKalmanFilter`) |
+| [`linear.py`](./linear.py) | Vectorized predict, project, and update (`BatchLinearKalmanFilter`) |
 | [`estimate.py`](./estimate.py) | States and covariances returned by a step (`BatchEstimate`) |
 | [`projection.py`](./projection.py) | Predicted measurements, innovation covariances, and Mahalanobis gating distances (`BatchProjection`) |
 
