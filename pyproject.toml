@@ -19,7 +19,7 @@ classifiers = [
 dependencies = [
     "numpy>=2.2",
     "scipy>=1.11",
-    "array-type @ git+https://github.com/ry-yoshida-dev/ArrayType.git@9000dfb88da405c2bff976895afdfff6a76096b4",
+    "array-type>=0.1.0",
 ]
 
 [project.urls]
@@ -43,6 +43,15 @@ kalman_filter = ["py.typed"]
 
 [tool.uv]
 exclude-newer = "7 days"
+exclude-newer-package = {array-type = false}
+
+[[tool.uv.index]]
+name = "ry-yoshida-dev"
+url = "https://ry-yoshida-dev.github.io/python-index/simple/"
+explicit = true
+
+[tool.uv.sources]
+array-type = {index = "ry-yoshida-dev"}
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
