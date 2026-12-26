@@ -8,6 +8,7 @@ from typing import SupportsFloat, override
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 
 from ..motion_model import MotionModel
 from ..state_layout import StateLayout
@@ -62,6 +63,7 @@ class KinematicMotionModel(MotionModel):
     ) -> None:
         if len(derivative_orders) == 0:
             raise ValueError("derivative_orders must not be empty")
+        ParameterValidator.require_integers(**derivative_orders)
         for variable, order in derivative_orders.items():
             if not 0 <= order <= MAX_DERIVATIVE_ORDER:
                 raise ValueError(
@@ -77,6 +79,7 @@ class KinematicMotionModel(MotionModel):
             if isinstance(noise_intensities, Mapping)
             else dict.fromkeys(derivative_orders, float(noise_intensities))
         )
+        ParameterValidator.require_finite_numbers(**intensities)
         if any(value < 0.0 for value in intensities.values()):
             raise ValueError(f"noise_intensities must be non-negative: {intensities}")
 

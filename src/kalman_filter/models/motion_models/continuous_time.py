@@ -10,6 +10,7 @@ from typing import override
 import numpy as np
 from array_type import Float64Array
 from numpy.typing import ArrayLike
+from parameter_validator import ParameterValidator
 from scipy.linalg import expm
 
 from ...array_input import ArrayInput
@@ -88,6 +89,9 @@ class ContinuousTimeMotionModel(MotionModel):
         names: Sequence[str] | None = None,
         is_vectorized: bool = True,
     ) -> None:
+        ParameterValidator.require_integers(dimension=dimension)
+        ParameterValidator.require_real_numbers(max_step=max_step)
+        ParameterValidator.require_booleans(is_vectorized=is_vectorized)
         if not max_step > 0.0:
             raise ValueError(f"max_step must be positive, got {max_step}")
         self._layout: StateLayout = (

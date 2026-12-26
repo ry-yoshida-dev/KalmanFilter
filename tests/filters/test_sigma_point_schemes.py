@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import numpy as np
 import pytest
 
@@ -63,6 +65,17 @@ def test_gauss_hermite_rejects_invalid_settings() -> None:
         GaussHermiteSigmaPointScheme(order=0)
     with pytest.raises(ValueError, match="too many"):
         GaussHermiteSigmaPointScheme(order=3).standard_points(20)
+    with pytest.raises(TypeError, match="order"):
+        GaussHermiteSigmaPointScheme(order=cast(int, 3.0))
+
+
+def test_merwe_scaled_rejects_invalid_settings() -> None:
+    with pytest.raises(ValueError, match="alpha"):
+        MerweScaledSigmaPointScheme(alpha=0.0)
+    with pytest.raises(ValueError, match="kappa"):
+        MerweScaledSigmaPointScheme(kappa=float("nan"))
+    with pytest.raises(TypeError, match="beta"):
+        MerweScaledSigmaPointScheme(beta=cast(float, cast(object, "2")))
 
 
 def test_semidefinite_covariance_is_supported() -> None:

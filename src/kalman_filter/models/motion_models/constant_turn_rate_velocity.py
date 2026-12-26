@@ -7,6 +7,7 @@ from typing import override
 
 import numpy as np
 from array_type import Float64Array
+from parameter_validator import ParameterValidator
 
 from ..angle import Angle
 from ..motion_model import MotionModel
@@ -44,6 +45,10 @@ class ConstantTurnRateVelocityMotionModel(MotionModel):
     yaw_acceleration_variance: float
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_finite_numbers(
+            acceleration_variance=self.acceleration_variance,
+            yaw_acceleration_variance=self.yaw_acceleration_variance,
+        )
         if self.acceleration_variance < 0.0 or self.yaw_acceleration_variance < 0.0:
             raise ValueError("noise variances must be non-negative")
 

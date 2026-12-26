@@ -9,6 +9,7 @@ from typing import override
 import numpy as np
 from array_type import Float64Array
 from numpy.typing import ArrayLike
+from parameter_validator import ParameterValidator
 
 from ...array_input import ArrayInput
 from ...covariance import Covariance
@@ -70,6 +71,8 @@ class FunctionMeasurementModel(MeasurementModel):
         mean: MeasurementMeanFunction | None = None,
         is_vectorized: bool = True,
     ) -> None:
+        ParameterValidator.require_integers(dimension=dimension)
+        ParameterValidator.require_booleans(is_vectorized=is_vectorized)
         if dimension <= 0:
             raise ValueError(f"dimension must be positive, got {dimension}")
         self._dimension: int = dimension

@@ -8,6 +8,7 @@ from typing import override
 import numpy as np
 from array_type import Float64Array
 from numpy.typing import ArrayLike
+from parameter_validator import ParameterValidator
 
 from ...array_input import ArrayInput
 from ...covariance import Covariance
@@ -79,6 +80,8 @@ class FunctionMotionModel(MotionModel):
         names: Sequence[str] | None = None,
         is_vectorized: bool = True,
     ) -> None:
+        ParameterValidator.require_integers(dimension=dimension)
+        ParameterValidator.require_booleans(is_vectorized=is_vectorized)
         if (residual is None) != (add is None):
             raise ValueError("residual and add must be given together")
         self._layout: StateLayout = (

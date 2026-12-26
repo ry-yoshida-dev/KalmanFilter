@@ -7,6 +7,7 @@ from typing import override
 
 import numpy as np
 from array_type import IndexArray
+from parameter_validator import ParameterValidator
 
 from .state_role import StateRole
 
@@ -52,6 +53,7 @@ class StateLayout:
         ValueError
             If ``dimension`` is not positive.
         """
+        ParameterValidator.require_integers(dimension=dimension)
         if dimension <= 0:
             raise ValueError(f"dimension must be positive, got {dimension}")
         return cls([f"x{index}" for index in range(dimension)])

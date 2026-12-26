@@ -9,6 +9,7 @@ from typing import override
 import numpy as np
 from array_type import BoolArray, Float64Array
 from numpy.typing import ArrayLike
+from parameter_validator import ParameterValidator
 from scipy.linalg import cho_factor, cho_solve
 
 from ..array_input import ArrayInput
@@ -210,8 +211,9 @@ class KalmanFilter(ABC):
             If ``dt`` is negative or not finite, ``u`` is not finite, or the
             motion model returns a state of the wrong shape or a non-finite prior.
         """
-        if not (np.isfinite(dt) and dt >= 0.0):
-            raise ValueError(f"dt must be finite and non-negative, got {dt}")
+        ParameterValidator.require_finite_numbers(dt=dt)
+        if dt < 0.0:
+            raise ValueError(f"dt must be non-negative, got {dt}")
         control = None if u is None else ArrayInput.vector(u, "u")
         if control is not None and not np.all(np.isfinite(control)):
             raise ValueError(f"u must be finite, got {control}")

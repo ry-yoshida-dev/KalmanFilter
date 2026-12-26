@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import numpy as np
 import pytest
 
@@ -119,3 +121,7 @@ def test_rejects_mismatched_shapes(rng: np.random.Generator) -> None:
         BatchProjection(z=np.zeros((2, 2)), S=np.zeros((3, 2, 2)))
     with pytest.raises(ValueError, match="fading_memory_factor"):
         BatchLinearKalmanFilter(fading_memory_factor=0.5)
+    with pytest.raises(ValueError, match="fading_memory_factor"):
+        BatchLinearKalmanFilter(fading_memory_factor=float("nan"))
+    with pytest.raises(TypeError, match="covariance_update"):
+        BatchLinearKalmanFilter(covariance_update=cast(CovarianceUpdate, cast(object, "joseph")))

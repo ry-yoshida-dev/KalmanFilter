@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import override
 
 import numpy as np
+from parameter_validator import ParameterValidator
 
 from ..points import SigmaPoints
 from ..scheme import SigmaPointScheme
@@ -35,6 +36,9 @@ class MerweScaledSigmaPointScheme(SigmaPointScheme):
     kappa: float = 0.0
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_finite_numbers(
+            alpha=self.alpha, beta=self.beta, kappa=self.kappa
+        )
         if not 0.0 < self.alpha <= 1.0:
             raise ValueError(f"alpha must be in (0, 1], got {self.alpha}")
 

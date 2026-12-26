@@ -8,6 +8,7 @@ from typing import override
 
 import numpy as np
 from numpy.polynomial.hermite_e import hermegauss
+from parameter_validator import ParameterValidator
 
 from ..points import SigmaPoints
 from ..scheme import SigmaPointScheme
@@ -42,6 +43,7 @@ class GaussHermiteSigmaPointScheme(SigmaPointScheme):
     order: int = 3
 
     def __post_init__(self) -> None:
+        ParameterValidator.require_integers(order=self.order)
         if self.order < 1:
             raise ValueError(f"order must be at least 1, got {self.order}")
 

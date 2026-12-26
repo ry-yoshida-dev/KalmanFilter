@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from array_type import BoolArray, Float64Array
+from parameter_validator import ParameterValidator
 
 from ...covariance import Covariance
 from ..covariance_update import CovarianceUpdate
@@ -49,7 +50,11 @@ class BatchLinearKalmanFilter:
     fading_memory_factor: float = 1.0
 
     def __post_init__(self) -> None:
-        if not self.fading_memory_factor >= 1.0:
+        ParameterValidator.require_instances(
+            CovarianceUpdate, covariance_update=self.covariance_update
+        )
+        ParameterValidator.require_finite_numbers(fading_memory_factor=self.fading_memory_factor)
+        if self.fading_memory_factor < 1.0:
             raise ValueError(f"fading_memory_factor must be >= 1, got {self.fading_memory_factor}")
 
     def predict(
