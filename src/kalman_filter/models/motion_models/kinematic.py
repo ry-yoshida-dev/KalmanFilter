@@ -7,7 +7,7 @@ from math import factorial
 from typing import SupportsFloat, override
 
 import numpy as np
-from array_type import Float64Array, IndexArray
+from array_type import Float64Array
 
 from ..motion_model import MotionModel
 from ..state_layout import StateLayout
@@ -88,8 +88,14 @@ class KinematicMotionModel(MotionModel):
             if order >= level
         ]
         self._layout: StateLayout = StateLayout(names)
-        self._transition_terms: _PolynomialTerms = self._transition_pattern()
-        self._noise_terms: _PolynomialTerms = self._noise_pattern(intensities)
+        # F(dt) and Q(dt) are coefficient * dt**power elementwise; absent entries are 0.
+        dimension = self._layout.dimension
+        self._transition_coefficients: Float64Array = np.zeros((dimension, dimension))
+        self._transition_powers: Float64Array = np.zeros((dimension, dimension))
+        self._noise_coefficients: Float64Array = np.zeros((dimension, dimension))
+        self._noise_powers: Float64Array = np.zeros((dimension, dimension))
+        self._transition_pattern()
+        self._noise_pattern(intensities)
 
     @classmethod
     def from_state_roles(
@@ -149,40 +155,30 @@ class KinematicMotionModel(MotionModel):
             for level in range(order + 1)
         ]
 
-    def _transition_pattern(self) -> _PolynomialTerms:
-        """Terms of ``F(dt)``: ``dt^(j - i) / (j - i)!`` from level ``j`` into level ``i <= j``."""
-        terms: list[tuple[int, int, int, float]] = []
+    def _transition_pattern(self) -> None:
+        """Fill ``F(dt)``: ``dt^(j - i) / (j - i)!`` from level ``j`` into level ``i <= j``."""
         for variable in self._derivative_orders:
             indices = self._derivative_indices(variable)
             for i, row in enumerate(indices):
                 for j, column in enumerate(indices[i:], start=i):
-                    terms.append((row, column, j - i, 1.0 / factorial(j - i)))
-        return _as_terms(terms)
+                    self._transition_powers[row, column] = j - i
+                    self._transition_coefficients[row, column] = 1.0 / factorial(j - i)
 
-    def _noise_pattern(self, intensities: Mapping[str, float]) -> _PolynomialTerms:
+    def _noise_pattern(self, intensities: Mapping[str, float]) -> None:
         """
-        Terms of ``Q(dt)`` for white noise of density ``q`` on the highest derivative ``o``.
+        Fill ``Q(dt)`` for white noise of density ``q`` on the highest derivative ``o``.
 
         ``Q_ij = q dt^p / ((o - i)! (o - j)! p)`` with ``p = 2 o + 1 - i - j``.
         """
-        terms: list[tuple[int, int, int, float]] = []
         for variable, order in self._derivative_orders.items():
             indices = self._derivative_indices(variable)
             for i, row in enumerate(indices):
                 for j, column in enumerate(indices):
                     power = 2 * order + 1 - i - j
-                    coefficient = intensities[variable] / (
+                    self._noise_powers[row, column] = power
+                    self._noise_coefficients[row, column] = intensities[variable] / (
                         factorial(order - i) * factorial(order - j) * power
                     )
-                    terms.append((row, column, power, coefficient))
-        return _as_terms(terms)
-
-    def _evaluate(self, terms: _PolynomialTerms, dt: float) -> Float64Array:
-        """Scatter ``coefficient * dt^power`` into an ``(n, n)`` matrix."""
-        rows, columns, powers, coefficients = terms
-        matrix = np.zeros((self.dimension, self.dimension))
-        matrix[rows, columns] = coefficients * dt**powers
-        return matrix
 
     @property
     @override
@@ -197,7 +193,8 @@ class KinematicMotionModel(MotionModel):
 
     def transition_matrix(self, dt: float) -> Float64Array:
         """Discrete transition matrix ``F(dt)``."""
-        return self._evaluate(self._transition_terms, dt)
+        matrix: Float64Array = self._transition_coefficients * dt**self._transition_powers
+        return matrix
 
     @override
     def transition(
@@ -226,18 +223,5 @@ class KinematicMotionModel(MotionModel):
     @override
     def process_noise(self, mean: Float64Array, dt: float) -> Float64Array:
         """Discretized white-noise covariance ``Q(dt)``; ``dt`` is taken by magnitude."""
-        return self._evaluate(self._noise_terms, abs(dt))
-
-
-type _PolynomialTerms = tuple[IndexArray, IndexArray, Float64Array, Float64Array]
-
-
-def _as_terms(terms: list[tuple[int, int, int, float]]) -> _PolynomialTerms:
-    """Split ``(row, column, power, coefficient)`` terms into index and value arrays."""
-    rows, columns, powers, coefficients = zip(*terms, strict=True)
-    return (
-        np.array(rows, dtype=np.intp),
-        np.array(columns, dtype=np.intp),
-        np.array(powers, dtype=np.float64),
-        np.array(coefficients, dtype=np.float64),
-    )
+        matrix: Float64Array = self._noise_coefficients * abs(dt) ** self._noise_powers
+        return matrix

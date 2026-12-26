@@ -11,8 +11,8 @@ from array_type import BoolArray, Float64Array
 from numpy.typing import ArrayLike
 from scipy.linalg import cho_factor, cho_solve
 
-from .._arrays import as_covariance, as_vector
-from .._numerics import symmetrize
+from ..array_input import ArrayInput
+from ..covariance import Covariance
 from ..models import MeasurementModel, MotionModel
 from ..parameters import (
     ErrorCovarianceMatrix,
@@ -92,8 +92,8 @@ class KalmanFilter(ABC):
         self._motion_model: MotionModel = motion_model
         self._measurement_model: MeasurementModel = measurement_model
         self.fading_memory_factor: float = fading_memory_factor
-        self._state: Float64Array = _as_state(x, motion_model.dimension)
-        self._covariance: Float64Array = as_covariance(P, "P", motion_model.dimension)
+        self._state: Float64Array = self._as_state(x, motion_model.dimension)
+        self._covariance: Float64Array = Covariance.parse(P, "P", motion_model.dimension)
         self._transition_matrix: StateTransitionMatrix | None = None
         self._process_noise: ProcessNoiseCovariance | None = None
         self._measurement_matrix: MeasurementMatrix | None = None
@@ -129,7 +129,7 @@ class KalmanFilter(ABC):
         ValueError
             If ``value`` does not have length ``n`` or is not finite.
         """
-        self._state = _as_state(value, self.motion_model.dimension)
+        self._state = self._as_state(value, self.motion_model.dimension)
 
     @property
     def P(self) -> ErrorCovarianceMatrix:
@@ -146,7 +146,7 @@ class KalmanFilter(ABC):
         ValueError
             If ``value`` is not a valid ``(n, n)`` covariance.
         """
-        self._covariance = as_covariance(value, "P", self.motion_model.dimension)
+        self._covariance = Covariance.parse(value, "P", self.motion_model.dimension)
 
     @property
     def F(self) -> StateTransitionMatrix | None:
@@ -212,7 +212,7 @@ class KalmanFilter(ABC):
         """
         if not (np.isfinite(dt) and dt >= 0.0):
             raise ValueError(f"dt must be finite and non-negative, got {dt}")
-        control = None if u is None else as_vector(u, "u")
+        control = None if u is None else ArrayInput.vector(u, "u")
         if control is not None and not np.all(np.isfinite(control)):
             raise ValueError(f"u must be finite, got {control}")
         dimension = self.motion_model.dimension
@@ -227,7 +227,7 @@ class KalmanFilter(ABC):
         if not (np.all(np.isfinite(state)) and np.all(np.isfinite(propagation.P))):
             raise ValueError("predicted estimate is not finite; check the motion model and dt")
         self._state = state
-        self._covariance = symmetrize(propagation.P)
+        self._covariance = Covariance.symmetrize(propagation.P)
         self._transition_matrix = StateTransitionMatrix(propagation.F)
         self._process_noise = ProcessNoiseCovariance(propagation.Q)
 
@@ -252,7 +252,7 @@ class KalmanFilter(ABC):
             If the innovation covariance is not positive definite.
         """
         model = self.measurement_model if measurement_model is None else measurement_model
-        observation = as_vector(z, "z", model.dimension)
+        observation = ArrayInput.vector(z, "z", model.dimension)
         if np.any(np.isinf(observation)):
             raise ValueError(
                 f"z must not be infinite (use NaN for missing components), got {observation}"
@@ -356,7 +356,7 @@ class KalmanFilter(ABC):
             innovation @ whitened + observed.shape[0] * _LOG_TWO_PI + log_determinant
         )
         self._state = posterior_x
-        self._covariance = symmetrize(posterior_P)
+        self._covariance = Covariance.symmetrize(posterior_P)
         self._measurement_matrix = MeasurementMatrix(jacobian)
         self._measurement_noise = MeasurementNoiseCovariance(noise_covariance)
         self._innovation = Innovation(innovation)
@@ -379,6 +379,14 @@ class KalmanFilter(ABC):
     def _project(self, x: Float64Array, P: Float64Array, model: MeasurementModel) -> Projection:
         """Project the estimate into the measurement space of ``model``."""
 
+    @staticmethod
+    def _as_state(value: ArrayLike, dimension: int) -> Float64Array:
+        """Validated copy of a state estimate."""
+        state = ArrayInput.vector(value, "x", dimension)
+        if not np.all(np.isfinite(state)):
+            raise ValueError(f"x must be finite, got {state}")
+        return state
+
     @override
     def __repr__(self) -> str:
         """Human-readable summary of every quantity of the filter."""
@@ -398,11 +406,3 @@ class KalmanFilter(ABC):
             for name, value in quantities.items()
         ]
         return "\n".join(rows)
-
-
-def _as_state(value: ArrayLike, dimension: int) -> Float64Array:
-    """Validated copy of a state estimate."""
-    state = as_vector(value, "x", dimension)
-    if not np.all(np.isfinite(state)):
-        raise ValueError(f"x must be finite, got {state}")
-    return state

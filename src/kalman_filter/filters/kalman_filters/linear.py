@@ -70,8 +70,8 @@ class LinearKalmanFilter(ExtendedKalmanFilter):
         covariance_update: CovarianceUpdate = CovarianceUpdate.JOSEPH,
         fading_memory_factor: float = 1.0,
     ) -> None:
-        _require_linear_motion(motion_model)
-        _require_linear_measurement(measurement_model, motion_model.dimension)
+        self._require_linear_motion(motion_model)
+        self._require_linear_measurement(measurement_model, motion_model.dimension)
         super().__init__(
             motion_model,
             measurement_model,
@@ -83,29 +83,29 @@ class LinearKalmanFilter(ExtendedKalmanFilter):
 
     @override
     def _project(self, x: Float64Array, P: Float64Array, model: MeasurementModel) -> Projection:
-        _require_linear_measurement(model, self.motion_model.dimension)
+        self._require_linear_measurement(model, self.motion_model.dimension)
         return super()._project(x, P, model)
 
+    @staticmethod
+    def _require_linear_motion(model: MotionModel) -> None:
+        """Reject a motion model that is not given by exact matrices."""
+        if not isinstance(model, LinearMotionModel | KinematicMotionModel):
+            raise TypeError(
+                "LinearKalmanFilter needs a LinearMotionModel or KinematicMotionModel, "
+                + f"got {type(model).__name__}; use ExtendedKalmanFilter or UnscentedKalmanFilter"
+            )
 
-def _require_linear_motion(model: MotionModel) -> None:
-    """Reject a motion model that is not given by exact matrices."""
-    if not isinstance(model, LinearMotionModel | KinematicMotionModel):
-        raise TypeError(
-            "LinearKalmanFilter needs a LinearMotionModel or KinematicMotionModel, "
-            + f"got {type(model).__name__}; use ExtendedKalmanFilter or UnscentedKalmanFilter"
-        )
-
-
-def _require_linear_measurement(model: MeasurementModel, state_dimension: int) -> None:
-    """Reject a measurement model that is not a matrix with one column per state variable."""
-    if not isinstance(model, LinearMeasurementModel):
-        raise TypeError(
-            f"LinearKalmanFilter needs a LinearMeasurementModel, got {type(model).__name__}; "
-            + "use ExtendedKalmanFilter or UnscentedKalmanFilter"
-        )
-    columns = model.measurement_matrix.shape[1]
-    if columns != state_dimension:
-        raise ValueError(
-            f"measurement_matrix must have {state_dimension} columns (one per state variable), "
-            + f"got {columns}"
-        )
+    @staticmethod
+    def _require_linear_measurement(model: MeasurementModel, state_dimension: int) -> None:
+        """Reject a measurement model that is not a matrix with one column per state variable."""
+        if not isinstance(model, LinearMeasurementModel):
+            raise TypeError(
+                f"LinearKalmanFilter needs a LinearMeasurementModel, got {type(model).__name__}; "
+                + "use ExtendedKalmanFilter or UnscentedKalmanFilter"
+            )
+        columns = model.measurement_matrix.shape[1]
+        if columns != state_dimension:
+            raise ValueError(
+                f"measurement_matrix must have {state_dimension} columns (one per state variable), "
+                + f"got {columns}"
+            )

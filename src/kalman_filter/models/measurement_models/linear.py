@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import operator
 from collections.abc import Sequence
 from typing import override
 
@@ -9,8 +10,8 @@ import numpy as np
 from array_type import Float64Array
 from numpy.typing import ArrayLike
 
-from ..._arrays import as_covariance, as_matrix, read_only
-from ..._numerics import addition
+from ...array_input import ArrayInput
+from ...covariance import Covariance
 from ..measurement_model import MeasurementModel, StateAddition
 from ..state_layout import StateLayout
 
@@ -42,10 +43,10 @@ class LinearMeasurementModel(MeasurementModel):
     """
 
     def __init__(self, measurement_matrix: ArrayLike, noise_covariance: ArrayLike) -> None:
-        matrix = as_matrix(measurement_matrix, "measurement_matrix")
-        self._measurement_matrix: Float64Array = read_only(matrix)
-        self._noise_covariance: Float64Array = read_only(
-            as_covariance(noise_covariance, "noise_covariance", matrix.shape[0])
+        matrix = ArrayInput.matrix(measurement_matrix, "measurement_matrix")
+        self._measurement_matrix: Float64Array = ArrayInput.read_only(matrix)
+        self._noise_covariance: Float64Array = ArrayInput.read_only(
+            Covariance.parse(noise_covariance, "noise_covariance", matrix.shape[0])
         )
 
     @classmethod
@@ -91,7 +92,7 @@ class LinearMeasurementModel(MeasurementModel):
         return measured
 
     @override
-    def jacobian(self, mean: Float64Array, add: StateAddition = addition) -> Float64Array:
+    def jacobian(self, mean: Float64Array, add: StateAddition = operator.add) -> Float64Array:
         """Return ``H``; exact for plain state addition, so ``add`` is not used."""
         return self._measurement_matrix
 

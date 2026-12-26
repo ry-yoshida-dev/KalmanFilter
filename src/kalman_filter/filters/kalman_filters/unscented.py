@@ -9,7 +9,7 @@ import numpy as np
 from array_type import Float64Array
 from numpy.typing import ArrayLike
 
-from ..._numerics import symmetrize
+from ...covariance import Covariance
 from ...models import MeasurementModel, MotionModel
 from ..kalman_filter import KalmanFilter
 from ..projection import Projection
@@ -74,7 +74,7 @@ class UnscentedKalmanFilter(KalmanFilter):
         return Propagation(
             x=mean,
             P=covariance + process_noise,
-            F=_regression_slope(P, cross_covariance),
+            F=self._regression_slope(P, cross_covariance),
             Q=process_noise,
         )
 
@@ -86,9 +86,9 @@ class UnscentedKalmanFilter(KalmanFilter):
         noise_covariance = model.noise_covariance(x)
         return Projection(
             z=mean,
-            S=symmetrize(covariance + noise_covariance),
+            S=Covariance.symmetrize(covariance + noise_covariance),
             cross_covariance=cross_covariance,
-            H=_regression_slope(P, cross_covariance),
+            H=self._regression_slope(P, cross_covariance),
             R=noise_covariance,
         )
 
@@ -120,15 +120,15 @@ class UnscentedKalmanFilter(KalmanFilter):
             sigma_points.offsets.T @ weighted_deviation,
         )
 
+    @staticmethod
+    def _regression_slope(covariance: Float64Array, cross_covariance: Float64Array) -> Float64Array:
+        """
+        Slope ``A`` of the statistical linear regression ``g(x) ~ A x + b``.
 
-def _regression_slope(covariance: Float64Array, cross_covariance: Float64Array) -> Float64Array:
-    """
-    Slope ``A`` of the statistical linear regression ``g(x) ~ A x + b``.
-
-    ``A = C^T P^+`` for the input covariance ``P`` and the cross covariance
-    ``C = Cov(x, g(x))``; the pseudo-inverse keeps exactly known components
-    (zero variance) well defined.
-    """
-    precision = np.linalg.pinv(covariance, hermitian=True)
-    slope: Float64Array = (precision @ cross_covariance).T
-    return slope
+        ``A = C^T P^+`` for the input covariance ``P`` and the cross covariance
+        ``C = Cov(x, g(x))``; the pseudo-inverse keeps exactly known components
+        (zero variance) well defined.
+        """
+        precision = np.linalg.pinv(covariance, hermitian=True)
+        slope: Float64Array = (precision @ cross_covariance).T
+        return slope

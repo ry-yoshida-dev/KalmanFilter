@@ -7,7 +7,7 @@ from typing import override
 from array_type import Float64Array
 from numpy.typing import ArrayLike
 
-from ..._numerics import symmetrize
+from ...covariance import Covariance
 from ...models import MeasurementModel, MotionModel
 from ..covariance_update import CovarianceUpdate
 from ..kalman_filter import KalmanFilter
@@ -98,7 +98,7 @@ class ExtendedKalmanFilter(KalmanFilter):
         cross_covariance = P @ measurement_matrix.T
         return Projection(
             z=model.measure(linearization_point) + measurement_matrix @ offset,
-            S=symmetrize(measurement_matrix @ cross_covariance + noise_covariance),
+            S=Covariance.symmetrize(measurement_matrix @ cross_covariance + noise_covariance),
             cross_covariance=cross_covariance,
             H=measurement_matrix,
             R=noise_covariance,

@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import operator
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 
 from array_type import Float64Array
 
-from .._numerics import addition, numerical_jacobian
+from .numerical_jacobian import NumericalJacobian
 
 type StateAddition = Callable[[Float64Array, Float64Array], Float64Array]
 
@@ -41,7 +42,7 @@ class MeasurementModel(ABC):
             Expected measurements with shape ``(m,)`` or ``(k, m)``.
         """
 
-    def jacobian(self, mean: Float64Array, add: StateAddition = addition) -> Float64Array:
+    def jacobian(self, mean: Float64Array, add: StateAddition = operator.add) -> Float64Array:
         """
         Jacobian ``dh/dx`` at ``mean`` with shape ``(m, n)``.
 
@@ -59,7 +60,7 @@ class MeasurementModel(ABC):
         add : StateAddition
             State addition ``(states, increments) -> states``; plain addition by default.
         """
-        return numerical_jacobian(
+        return NumericalJacobian.central_difference(
             function=self.measure, point=mean, add=add, difference=self.residual
         )
 

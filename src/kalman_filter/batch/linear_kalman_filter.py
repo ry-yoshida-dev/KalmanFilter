@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 from array_type import BoolArray, Float64Array
 
-from .._numerics import symmetrize
+from ..covariance import Covariance
 from ..filters.covariance_update import CovarianceUpdate
 from .estimate import BatchEstimate
 from .projection import BatchProjection
@@ -80,13 +80,13 @@ class BatchLinearKalmanFilter:
         ValueError
             If the shapes do not match.
         """
-        rows, dimension = _validate_estimate(x, P)
-        _validate_matrix(F, "F", rows, (dimension, dimension))
-        _validate_matrix(Q, "Q", rows, (dimension, dimension))
+        rows, dimension = self._validate_estimate(x, P)
+        self._validate_matrix(F, "F", rows, (dimension, dimension))
+        self._validate_matrix(Q, "Q", rows, (dimension, dimension))
         covariance = P * self.fading_memory_factor**2 if self.fading_memory_factor != 1.0 else P
-        state = _apply(F, x)
+        state = self._apply(F, x)
         predicted = F @ covariance @ np.swapaxes(F, -1, -2) + Q
-        return BatchEstimate(x=state, P=symmetrize(predicted))
+        return BatchEstimate(x=state, P=Covariance.symmetrize(predicted))
 
     def project(
         self, x: Float64Array, P: Float64Array, H: Float64Array, R: Float64Array
@@ -116,13 +116,15 @@ class BatchLinearKalmanFilter:
         ValueError
             If the shapes do not match.
         """
-        rows, dimension = _validate_estimate(x, P)
-        measurement_dimension = _measurement_dimension(H, dimension)
-        _validate_matrix(H, "H", rows, (measurement_dimension, dimension))
-        _validate_matrix(R, "R", rows, (measurement_dimension, measurement_dimension))
-        z = _apply(H, x)
+        rows, dimension = self._validate_estimate(x, P)
+        measurement_dimension = self._measurement_dimension(H, dimension)
+        self._validate_matrix(H, "H", rows, (measurement_dimension, dimension))
+        self._validate_matrix(R, "R", rows, (measurement_dimension, measurement_dimension))
+        z = self._apply(H, x)
         S = H @ P @ np.swapaxes(H, -1, -2) + R
-        return BatchProjection(z=z, S=symmetrize(np.broadcast_to(S, (rows, *S.shape[-2:])).copy()))
+        return BatchProjection(
+            z=z, S=Covariance.symmetrize(np.broadcast_to(S, (rows, *S.shape[-2:])).copy())
+        )
 
     def update(
         self,
@@ -164,28 +166,30 @@ class BatchLinearKalmanFilter:
         numpy.linalg.LinAlgError
             If an innovation covariance is singular.
         """
-        rows, dimension = _validate_estimate(x, P)
-        measurement_dimension = _measurement_dimension(H, dimension)
+        rows, dimension = self._validate_estimate(x, P)
+        measurement_dimension = self._measurement_dimension(H, dimension)
         if z.shape != (rows, measurement_dimension):
             raise ValueError(f"z must have shape {(rows, measurement_dimension)}, got {z.shape}")
         if np.any(np.isinf(z)):
             raise ValueError("z must not be infinite (use NaN for missing components)")
-        _validate_matrix(H, "H", rows, (measurement_dimension, dimension))
-        _validate_matrix(R, "R", rows, (measurement_dimension, measurement_dimension))
+        self._validate_matrix(H, "H", rows, (measurement_dimension, dimension))
+        self._validate_matrix(R, "R", rows, (measurement_dimension, measurement_dimension))
 
         is_missing = np.isnan(z)
+        measurement_matrix, noise = H, R
         if np.any(is_missing):
-            measurement_matrix, noise, z = _mask_missing(H, R, z, is_missing)
-            predicted = _apply(measurement_matrix, x)
-        else:
-            measurement_matrix, noise = H, R
-            predicted = _apply(H, x)
+            # Zeroing a missing component's row of H and decoupling it in R with unit variance
+            # gives it zero gain, which is exactly the update without that component.
+            measurement_matrix = self._masked_measurement_matrix(H, is_missing)
+            noise = self._masked_noise(R, is_missing)
+            z = np.where(is_missing, 0.0, z)
+        predicted = self._apply(measurement_matrix, x)
 
         cross_covariance = P @ np.swapaxes(measurement_matrix, -1, -2)
-        S = symmetrize(measurement_matrix @ cross_covariance + noise)
+        S = Covariance.symmetrize(measurement_matrix @ cross_covariance + noise)
         solved = np.linalg.solve(S, np.swapaxes(cross_covariance, -1, -2))
         gain = np.swapaxes(solved, -1, -2)
-        state = x + _apply(gain, z - predicted)
+        state = x + self._apply(gain, z - predicted)
         match self.covariance_update:
             case CovarianceUpdate.JOSEPH:
                 residual = np.eye(dimension, dtype=np.float64) - gain @ measurement_matrix
@@ -193,55 +197,59 @@ class BatchLinearKalmanFilter:
                 covariance = covariance + gain @ noise @ np.swapaxes(gain, -1, -2)
             case CovarianceUpdate.STANDARD:
                 covariance = P - gain @ S @ np.swapaxes(gain, -1, -2)
-        return BatchEstimate(x=state, P=symmetrize(covariance))
+        return BatchEstimate(x=state, P=Covariance.symmetrize(covariance))
 
-
-def _mask_missing(
-    H: Float64Array, R: Float64Array, z: Float64Array, is_missing: BoolArray
-) -> tuple[Float64Array, Float64Array, Float64Array]:
-    """
-    Remove missing components from the update without changing the matrix sizes.
-
-    Zeroing a missing component's row of ``H`` and decoupling it in ``R`` with unit variance gives
-    it zero gain, which is exactly the update without that component.
-    """
-    rows, dimension = z.shape
-    measurement_matrix = np.where(
-        is_missing[:, :, None], 0.0, np.broadcast_to(H, (rows, *H.shape[-2:]))
-    )
-    is_kept = ~(is_missing[:, :, None] | is_missing[:, None, :])
-    noise = np.where(is_kept, np.broadcast_to(R, (rows, dimension, dimension)), 0.0)
-    noise = noise + np.eye(dimension, dtype=np.float64) * is_missing[:, None, :]
-    return measurement_matrix, noise, np.where(is_missing, 0.0, z)
-
-
-def _apply(matrix: Float64Array, vectors: Float64Array) -> Float64Array:
-    """Multiply each row of ``vectors`` by a shared ``(a, b)`` or per-row ``(N, a, b)`` matrix."""
-    if matrix.ndim == 2:
-        shared: Float64Array = vectors @ matrix.T
-        return shared
-    per_row: Float64Array = (matrix @ vectors[:, :, None])[:, :, 0]
-    return per_row
-
-
-def _validate_estimate(x: Float64Array, P: Float64Array) -> tuple[int, int]:
-    if x.ndim != 2:
-        raise ValueError(f"x must have shape (N, n), got {x.shape}")
-    rows, dimension = x.shape
-    if P.shape != (rows, dimension, dimension):
-        raise ValueError(f"P must have shape {(rows, dimension, dimension)}, got {P.shape}")
-    return rows, dimension
-
-
-def _measurement_dimension(H: Float64Array, dimension: int) -> int:
-    if H.ndim not in (2, 3) or H.shape[-1] != dimension:
-        raise ValueError(
-            f"H must have shape (m, {dimension}) or (N, m, {dimension}), got {H.shape}"
+    @staticmethod
+    def _masked_measurement_matrix(H: Float64Array, is_missing: BoolArray) -> Float64Array:
+        """Per-row measurement matrices with the rows of missing components zeroed."""
+        rows = is_missing.shape[0]
+        masked: Float64Array = np.where(
+            is_missing[:, :, None], 0.0, np.broadcast_to(H, (rows, *H.shape[-2:]))
         )
-    return int(H.shape[-2])
+        return masked
 
+    @staticmethod
+    def _masked_noise(R: Float64Array, is_missing: BoolArray) -> Float64Array:
+        """Per-row noise covariances with missing components decoupled at unit variance."""
+        rows, dimension = is_missing.shape
+        is_kept = ~(is_missing[:, :, None] | is_missing[:, None, :])
+        noise = np.where(is_kept, np.broadcast_to(R, (rows, dimension, dimension)), 0.0)
+        masked: Float64Array = noise + np.eye(dimension, dtype=np.float64) * is_missing[:, None, :]
+        return masked
 
-def _validate_matrix(matrix: Float64Array, name: str, rows: int, shape: tuple[int, int]) -> None:
-    if matrix.shape != shape and matrix.shape != (rows, *shape):
-        expected = f"{shape} or {(rows, *shape)}"
-        raise ValueError(f"{name} must have shape {expected}, got {matrix.shape}")
+    @staticmethod
+    def _apply(matrix: Float64Array, vectors: Float64Array) -> Float64Array:
+        """Multiply rows of ``vectors`` by a shared ``(a, b)`` or per-row ``(N, a, b)`` matrix."""
+        if matrix.ndim == 2:
+            shared: Float64Array = vectors @ matrix.T
+            return shared
+        per_row: Float64Array = (matrix @ vectors[:, :, None])[:, :, 0]
+        return per_row
+
+    @staticmethod
+    def _validate_estimate(x: Float64Array, P: Float64Array) -> tuple[int, int]:
+        """Number of rows and state dimension of matching states and covariances."""
+        if x.ndim != 2:
+            raise ValueError(f"x must have shape (N, n), got {x.shape}")
+        rows, dimension = x.shape
+        if P.shape != (rows, dimension, dimension):
+            raise ValueError(f"P must have shape {(rows, dimension, dimension)}, got {P.shape}")
+        return rows, dimension
+
+    @staticmethod
+    def _measurement_dimension(H: Float64Array, dimension: int) -> int:
+        """Measurement dimension of a shared or per-row measurement matrix."""
+        if H.ndim not in (2, 3) or H.shape[-1] != dimension:
+            raise ValueError(
+                f"H must have shape (m, {dimension}) or (N, m, {dimension}), got {H.shape}"
+            )
+        return int(H.shape[-2])
+
+    @staticmethod
+    def _validate_matrix(
+        matrix: Float64Array, name: str, rows: int, shape: tuple[int, int]
+    ) -> None:
+        """Check that a matrix is shared with ``shape`` or stacked per row."""
+        if matrix.shape != shape and matrix.shape != (rows, *shape):
+            expected = f"{shape} or {(rows, *shape)}"
+            raise ValueError(f"{name} must have shape {expected}, got {matrix.shape}")

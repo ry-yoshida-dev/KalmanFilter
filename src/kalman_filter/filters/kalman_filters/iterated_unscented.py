@@ -7,7 +7,7 @@ from typing import override
 from array_type import BoolArray, Float64Array
 from numpy.typing import ArrayLike
 
-from ..._numerics import symmetrize
+from ...covariance import Covariance
 from ...models import MeasurementModel, MotionModel
 from ..projection import Projection
 from ..sigma_point_scheme import SigmaPointScheme
@@ -107,12 +107,12 @@ class IteratedUnscentedKalmanFilter(UnscentedKalmanFilter):
         # slope A, and its S = A P A^T + Omega + R, so Omega + R = S - A P A^T.
         moments = self._project(linearization_x, linearization_P, model)
         slope = moments.H
-        error_and_noise = symmetrize(moments.S - slope @ linearization_P @ slope.T)
+        error_and_noise = Covariance.symmetrize(moments.S - slope @ linearization_P @ slope.T)
         offset = self.motion_model.residual(x, linearization_x)
         cross_covariance = P @ slope.T
         return Projection(
             z=moments.z + slope @ offset,
-            S=symmetrize(slope @ cross_covariance + error_and_noise),
+            S=Covariance.symmetrize(slope @ cross_covariance + error_and_noise),
             cross_covariance=cross_covariance,
             H=slope,
             R=moments.R,

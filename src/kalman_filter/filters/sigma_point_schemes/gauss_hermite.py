@@ -7,7 +7,6 @@ from functools import cache
 from typing import override
 
 import numpy as np
-from array_type import Float64Array
 from numpy.polynomial.hermite_e import hermegauss
 
 from ..sigma_point_scheme import SigmaPointScheme
@@ -61,19 +60,18 @@ class GaussHermiteSigmaPointScheme(SigmaPointScheme):
                 f"order^n = {self.order}^{dimension} points is too many; "
                 + "use a cubature or unscented scheme for this dimension"
             )
-        offsets, weights = _product_rule(self.order, dimension)
+        return self._product_rule(self.order, dimension)
+
+    @staticmethod
+    @cache
+    def _product_rule(order: int, dimension: int) -> SigmaPoints:
+        """Cached product grid and weights for the standard normal distribution."""
+        nodes, node_weights = hermegauss(order)
+        node_weights = node_weights / np.sum(node_weights)
+        grid = np.meshgrid(*([nodes] * dimension), indexing="ij")
+        weight_grid = np.meshgrid(*([node_weights] * dimension), indexing="ij")
+        offsets = np.stack([axis.reshape(-1) for axis in grid], axis=-1)
+        weights = np.prod(np.stack([axis.reshape(-1) for axis in weight_grid], axis=-1), axis=-1)
+        offsets.flags.writeable = False
+        weights.flags.writeable = False
         return SigmaPoints(offsets, weights, weights)
-
-
-@cache
-def _product_rule(order: int, dimension: int) -> tuple[Float64Array, Float64Array]:
-    """Cached product grid and weights for the standard normal distribution."""
-    nodes, node_weights = hermegauss(order)
-    node_weights = node_weights / np.sum(node_weights)
-    grid = np.meshgrid(*([nodes] * dimension), indexing="ij")
-    weight_grid = np.meshgrid(*([node_weights] * dimension), indexing="ij")
-    offsets = np.stack([axis.reshape(-1) for axis in grid], axis=-1)
-    weights = np.prod(np.stack([axis.reshape(-1) for axis in weight_grid], axis=-1), axis=-1)
-    offsets.flags.writeable = False
-    weights.flags.writeable = False
-    return offsets, weights

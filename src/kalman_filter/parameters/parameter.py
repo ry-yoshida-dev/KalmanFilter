@@ -54,7 +54,7 @@ class KalmanFilterParameter(NDArrayOperatorsMixin, ABC):
         self, ufunc: np.ufunc, method: str, *inputs: object, **kwargs: object
     ) -> object:
         """Apply NumPy ufuncs, and so the operators, to :attr:`value`."""
-        arrays = [_unwrap(item) for item in inputs]
+        arrays = [self._unwrap(item) for item in inputs]
         outputs = kwargs.get("out")
         if isinstance(outputs, tuple) and any(
             isinstance(item, KalmanFilterParameter) for item in cast(tuple[object, ...], outputs)
@@ -65,11 +65,11 @@ class KalmanFilterParameter(NDArrayOperatorsMixin, ABC):
         result: object = getattr(ufunc, method)(*arrays, **kwargs)
         return result
 
+    @staticmethod
+    def _unwrap(item: object) -> object:
+        """Raw array of a parameter; anything else unchanged."""
+        return item.value if isinstance(item, KalmanFilterParameter) else item
+
     @override
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.value!r})"
-
-
-def _unwrap(item: object) -> object:
-    """Raw array of a parameter; anything else unchanged."""
-    return item.value if isinstance(item, KalmanFilterParameter) else item

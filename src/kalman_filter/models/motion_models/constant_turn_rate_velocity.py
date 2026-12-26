@@ -8,7 +8,7 @@ from typing import override
 import numpy as np
 from array_type import Float64Array
 
-from ..._numerics import circular_mean, wrap_angle
+from ..angle import Angle
 from ..motion_model import MotionModel
 from ..state_layout import StateLayout
 
@@ -85,7 +85,7 @@ class ConstantTurnRateVelocityMotionModel(MotionModel):
                 x + np.where(is_straight, line_x, arc_x),
                 y + np.where(is_straight, line_y, arc_y),
                 speed,
-                wrap_angle(next_yaw),
+                Angle.wrap(next_yaw),
                 yaw_rate,
             ],
             axis=-1,
@@ -146,19 +146,19 @@ class ConstantTurnRateVelocityMotionModel(MotionModel):
     def residual(self, states: Float64Array, reference: Float64Array) -> Float64Array:
         """Difference with the yaw component wrapped into ``[-pi, pi)``."""
         difference = states - reference
-        difference[..., _YAW_INDEX] = wrap_angle(difference[..., _YAW_INDEX])
+        difference[..., _YAW_INDEX] = Angle.wrap(difference[..., _YAW_INDEX])
         return difference
 
     @override
     def add(self, states: Float64Array, increments: Float64Array) -> Float64Array:
         """Sum with the yaw component wrapped into ``[-pi, pi)``."""
         result = states + increments
-        result[..., _YAW_INDEX] = wrap_angle(result[..., _YAW_INDEX])
+        result[..., _YAW_INDEX] = Angle.wrap(result[..., _YAW_INDEX])
         return result
 
     @override
     def mean(self, states: Float64Array, weights: Float64Array) -> Float64Array:
         """Weighted mean with the yaw component averaged on the circle."""
         result: Float64Array = weights @ states
-        result[_YAW_INDEX] = circular_mean(states[:, _YAW_INDEX], weights)
+        result[_YAW_INDEX] = Angle.circular_mean(states[:, _YAW_INDEX], weights)
         return result

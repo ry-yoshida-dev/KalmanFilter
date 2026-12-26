@@ -33,7 +33,15 @@ class StateRole(Enum):
     @property
     def suffix(self) -> str:
         """Suffix appended to the variable name in a layout (empty for ``STATIC``)."""
-        return _SUFFIXES[self]
+        match self:
+            case StateRole.STATIC:
+                return ""
+            case StateRole.DYNAMIC:
+                return "_velocity"
+            case StateRole.ACCELERATION:
+                return "_acceleration"
+            case StateRole.JERK:
+                return "_jerk"
 
     @property
     def level(self) -> int:
@@ -54,11 +62,3 @@ class StateRole(Enum):
         if not 0 <= level < len(roles):
             raise ValueError(f"derivative level must be in 0..{len(roles) - 1}, got {level}")
         return roles[level]
-
-
-_SUFFIXES: dict[StateRole, str] = {
-    StateRole.STATIC: "",
-    StateRole.DYNAMIC: "_velocity",
-    StateRole.ACCELERATION: "_acceleration",
-    StateRole.JERK: "_jerk",
-}
