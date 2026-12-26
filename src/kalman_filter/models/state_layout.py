@@ -7,6 +7,7 @@ from typing import override
 
 import numpy as np
 from array_type import IndexArray
+from parameter_validator import ParameterValidator
 
 from .state_role import StateRole
 
@@ -52,6 +53,7 @@ class StateLayout:
         ValueError
             If ``dimension`` is not positive.
         """
+        ParameterValidator.require_integers(dimension=dimension)
         if dimension <= 0:
             raise ValueError(f"dimension must be positive, got {dimension}")
         return cls([f"x{index}" for index in range(dimension)])
@@ -63,7 +65,7 @@ class StateLayout:
 
     @property
     def dimension(self) -> int:
-        """Number of variables."""
+        """Return the number of variables."""
         return len(self._names)
 
     def index(self, name: str) -> int:
@@ -81,7 +83,7 @@ class StateLayout:
 
     def indices(self, names: Sequence[str]) -> IndexArray:
         """
-        Indices of several variables, in the given order.
+        Return the indices of several variables, in the given order.
 
         Raises
         ------
@@ -118,19 +120,22 @@ class StateLayout:
         )
 
     def role_indices(self, role: StateRole) -> IndexArray:
-        """Indices of all variables in ``role``, in state order."""
+        """Return the indices of all variables in ``role``, in state order."""
         return np.array(
             [self.role_index(role, variable) for variable in self.role_variables(role)],
             dtype=np.intp,
         )
 
     def __contains__(self, name: object) -> bool:
+        """Whether ``name`` is a variable of the layout."""
         return name in self._index_by_name
 
     def __iter__(self) -> Iterator[str]:
+        """Iterate over the variable names in vector order."""
         return iter(self._names)
 
     def __len__(self) -> int:
+        """Return the number of variables."""
         return len(self._names)
 
     @override

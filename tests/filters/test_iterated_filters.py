@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import numpy as np
 import pytest
 
@@ -10,7 +12,9 @@ from kalman_filter import (
     Float64Array,
     FunctionMeasurementModel,
     IteratedExtendedKalmanFilter,
+    IteratedExtendedKalmanFilterSettings,
     IteratedUnscentedKalmanFilter,
+    IteratedUnscentedKalmanFilterSettings,
     KalmanFilter,
     LinearKalmanFilter,
     LinearMotionModel,
@@ -136,18 +140,40 @@ def test_single_iteration_is_the_plain_update(iterated_type: IteratedType) -> No
         if iterated_type is IteratedExtendedKalmanFilter
         else UnscentedKalmanFilter(motion, sensor, [1.0], [1.0])
     )
-    single = iterated_type(motion, sensor, [1.0], [1.0], max_iterations=1)
+    single: KalmanFilter = (
+        IteratedExtendedKalmanFilter(
+            motion, sensor, [1.0], [1.0], IteratedExtendedKalmanFilterSettings(max_iterations=1)
+        )
+        if iterated_type is IteratedExtendedKalmanFilter
+        else IteratedUnscentedKalmanFilter(
+            motion, sensor, [1.0], [1.0], IteratedUnscentedKalmanFilterSettings(max_iterations=1)
+        )
+    )
     plain.update([8.0])
     single.update([8.0])
     assert np.allclose(single.x, plain.x)
 
 
 @pytest.mark.parametrize(
-    "iterated_type", [IteratedExtendedKalmanFilter, IteratedUnscentedKalmanFilter]
+    "settings_type", [IteratedExtendedKalmanFilterSettings, IteratedUnscentedKalmanFilterSettings]
 )
-def test_iterated_filters_reject_invalid_settings(iterated_type: IteratedType) -> None:
-    motion = LinearMotionModel([[1.0]], [0.1])
+def test_iterated_settings_reject_invalid_values(
+    settings_type: type[IteratedExtendedKalmanFilterSettings]
+    | type[IteratedUnscentedKalmanFilterSettings],
+) -> None:
     with pytest.raises(ValueError, match="max_iterations"):
-        iterated_type(motion, _cubic_sensor(), [1.0], [1.0], max_iterations=0)
+        settings_type(max_iterations=0)
     with pytest.raises(ValueError, match="tolerance"):
-        iterated_type(motion, _cubic_sensor(), [1.0], [1.0], tolerance=0.0)
+        settings_type(tolerance=0.0)
+    with pytest.raises(TypeError, match="max_iterations"):
+        settings_type(max_iterations=cast(int, 2.0))
+
+
+def test_iterated_filters_expose_their_settings() -> None:
+    motion = LinearMotionModel([[1.0]], [0.1])
+    kf = IteratedExtendedKalmanFilter(
+        motion, _cubic_sensor(), [1.0], [1.0], IteratedExtendedKalmanFilterSettings(tolerance=0.1)
+    )
+    assert kf.max_iterations == 10
+    assert kf.tolerance == 0.1
+    assert kf.settings == IteratedExtendedKalmanFilterSettings(tolerance=0.1)

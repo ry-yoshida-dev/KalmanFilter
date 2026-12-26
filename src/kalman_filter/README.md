@@ -8,9 +8,9 @@ Package root. Models describe the system, and filters hold the estimate and ever
 
 | Component | Description |
 | --------- | ----------- |
-| [`_arrays.py`](./_arrays.py) | Private input conversion and validation helpers |
-| [`_numerics.py`](./_numerics.py) | Private numerical routines (covariance square roots, finite-difference Jacobians, angle wrapping) |
+| [`array_input.py`](./array_input.py) | Conversion of user input and user function results into validated arrays (`ArrayInput`) |
+| [`covariance.py`](./covariance.py) | Covariance parsing, validation, symmetrization, and square roots (`Covariance`) |
 | [`models/`](./models/README.md) | Motion and measurement models |
 | [`parameters/`](./parameters/README.md) | One container per filter parameter (`StateVector`, `ErrorCovarianceMatrix`, `KalmanGain`, ...) |
-| [`filters/`](./filters/README.md) | Kalman, extended, unscented, and iterated filters |
-| [`batch/`](./batch/README.md) | Linear Kalman filter steps vectorized over many independent estimates |
+| [`config/`](./config/README.md) | YAML presets of every filter method, sigma point scheme, and the batched filter |
+| [`filters/`](./filters/README.md) | Kalman, extended, unscented, and iterated filters, and the batched linear filter |

@@ -42,6 +42,7 @@ class ErrorCovarianceMatrix(KalmanFilterParameter):
     layout: StateLayout
 
     def __post_init__(self) -> None:
+        """Validate the fields."""
         dimension = self.layout.dimension
         if self.value.shape != (dimension, dimension):
             raise ValueError(
@@ -96,7 +97,7 @@ class ErrorCovarianceMatrix(KalmanFilterParameter):
 
     def standard_deviation(self, name: str) -> float:
         """
-        Standard deviation of one variable.
+        Return the standard deviation of one variable.
 
         Raises
         ------

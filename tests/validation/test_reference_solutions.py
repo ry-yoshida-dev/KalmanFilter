@@ -20,6 +20,7 @@ from kalman_filter import (
     CovarianceUpdate,
     CubatureSigmaPointScheme,
     ExtendedKalmanFilter,
+    ExtendedKalmanFilterSettings,
     Float64Array,
     FunctionMeasurementModel,
     FunctionMotionModel,
@@ -30,7 +31,9 @@ from kalman_filter import (
     KinematicMotionModel,
     LinearMeasurementModel,
     MerweScaledSigmaPointScheme,
+    SigmaPointSchemeConfig,
     UnscentedKalmanFilter,
+    UnscentedKalmanFilterSettings,
 )
 
 _NOISE_INTENSITY: float = 0.7
@@ -206,12 +209,18 @@ _INITIAL = (_INITIAL_MEAN, _INITIAL_COVARIANCE)
 _LINEAR_FILTER_FACTORIES: dict[str, Callable[[], KalmanFilter]] = {
     "extended_joseph": lambda: ExtendedKalmanFilter(*_linear_models(), *_INITIAL),
     "extended_standard": lambda: ExtendedKalmanFilter(
-        *_linear_models(), *_INITIAL, covariance_update=CovarianceUpdate.STANDARD
+        *_linear_models(),
+        *_INITIAL,
+        settings=ExtendedKalmanFilterSettings(covariance_update=CovarianceUpdate.STANDARD),
     ),
     "iterated_extended": lambda: IteratedExtendedKalmanFilter(*_linear_models(), *_INITIAL),
     "unscented": lambda: UnscentedKalmanFilter(*_linear_models(), *_INITIAL),
     "cubature": lambda: UnscentedKalmanFilter(
-        *_linear_models(), *_INITIAL, sigma_point_scheme=CubatureSigmaPointScheme()
+        *_linear_models(),
+        *_INITIAL,
+        settings=UnscentedKalmanFilterSettings(
+            sigma_point_scheme=SigmaPointSchemeConfig.from_scheme(CubatureSigmaPointScheme())
+        ),
     ),
     "iterated_unscented": lambda: IteratedUnscentedKalmanFilter(*_linear_models(), *_INITIAL),
 }
@@ -251,7 +260,7 @@ def test_covariance_converges_to_the_riccati_steady_state(
         sensor,
         np.zeros(_STATE_DIMENSION),
         np.eye(_STATE_DIMENSION) * 100.0,
-        covariance_update=covariance_update,
+        settings=ExtendedKalmanFilterSettings(covariance_update=covariance_update),
     )
     run = _run(kf, np.zeros((400, 2)), dt)
 
@@ -387,7 +396,9 @@ def test_unscented_filter_matches_textbook_equations(
         *_pendulum_models(),
         _PENDULUM_INITIAL_MEAN,
         _PENDULUM_INITIAL_COVARIANCE,
-        sigma_point_scheme=scheme,
+        settings=UnscentedKalmanFilterSettings(
+            sigma_point_scheme=SigmaPointSchemeConfig.from_scheme(scheme)
+        ),
     )
     run = _run(kf, measurements, 1.0)
     assert np.allclose(run.posterior_means, expected_means, atol=1e-9)
@@ -425,7 +436,7 @@ def test_extended_filter_matches_textbook_equations(covariance_update: Covarianc
         *_pendulum_models(),
         _PENDULUM_INITIAL_MEAN,
         _PENDULUM_INITIAL_COVARIANCE,
-        covariance_update=covariance_update,
+        settings=ExtendedKalmanFilterSettings(covariance_update=covariance_update),
     )
     run = _run(kf, measurements, 1.0)
     assert np.allclose(run.posterior_means, np.array(expected_means), atol=1e-9)

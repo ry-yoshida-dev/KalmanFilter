@@ -6,7 +6,7 @@ from abc import ABC, abstractmethod
 
 from array_type import Float64Array
 
-from .._numerics import numerical_jacobian
+from .numerical_jacobian import NumericalJacobian
 from .state_layout import StateLayout
 
 
@@ -61,7 +61,7 @@ class MotionModel(ABC):
         The default uses central finite differences; override it when an
         analytic Jacobian is available.
         """
-        return numerical_jacobian(
+        return NumericalJacobian.central_difference(
             function=lambda points: self.transition(points, dt, control),
             point=mean,
             add=self.add,

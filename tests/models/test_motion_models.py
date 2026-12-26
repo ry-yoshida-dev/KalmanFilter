@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import numpy as np
 import pytest
 
@@ -175,3 +177,19 @@ def test_function_motion_model_uses_the_given_mean() -> None:
     assert model.mean(np.array([[1.0], [3.0]]), np.array([0.5, 0.5])).tolist() == [3.0]
     linear = FunctionMotionModel(transition=lambda x, dt, u: x, process_noise=[0.1], dimension=1)
     assert linear.mean(np.array([[1.0], [3.0]]), np.array([0.5, 0.5])).tolist() == [2.0]
+
+
+def test_models_reject_parameters_of_the_wrong_type() -> None:
+    with pytest.raises(TypeError, match="x"):
+        KinematicMotionModel({"x": cast(int, 1.0)}, noise_intensities=1.0)
+    with pytest.raises(ValueError, match="x"):
+        KinematicMotionModel({"x": 1}, noise_intensities=float("nan"))
+    with pytest.raises(ValueError, match="acceleration_variance"):
+        ConstantTurnRateVelocityMotionModel(float("inf"), 0.1)
+    with pytest.raises(TypeError, match="is_vectorized"):
+        FunctionMotionModel(
+            transition=lambda x, dt, u: x,
+            process_noise=[0.1],
+            dimension=1,
+            is_vectorized=cast(bool, cast(object, 1)),
+        )

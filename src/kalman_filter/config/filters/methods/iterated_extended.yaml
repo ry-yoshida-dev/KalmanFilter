@@ -1,0 +1,6 @@
+method: iterated_extended
+parameters:
+  fading_memory_factor: 1.0
+  covariance_update: joseph
+  max_iterations: 10
+  tolerance: 1.0e-06

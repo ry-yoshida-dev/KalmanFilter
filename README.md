@@ -8,13 +8,15 @@ Models describe how the state moves and how sensors see it. Filters hold the est
 | Category | Contents |
 | -------- | -------- |
 | [Filters](src/kalman_filter/filters/README.md) | Kalman filter (`LinearKalmanFilter`), extended KF, iterated EKF, unscented KF and iterated UKF with Merwe-scaled, cubature (third or fifth degree), or Gauss-Hermite sigma points; Joseph or standard covariance update, fading memory, NaN-masked partial measurements |
-| [Batch](src/kalman_filter/batch/README.md) | `BatchLinearKalmanFilter`: linear predict, update, and Mahalanobis gating vectorized over many independent estimates (e.g. one per tracked object), with shared or per-row matrices and per-row NaN masking |
+| [Batch](src/kalman_filter/filters/batch/README.md) | `BatchLinearKalmanFilter`: linear predict, update, and Mahalanobis gating vectorized over many independent estimates (e.g. one per tracked object), with shared or per-row matrices and per-row NaN masking |
 | [Models](src/kalman_filter/models/README.md) | Linear, kinematic (constant velocity / acceleration / jerk with exact `F(dt)`, `Q(dt)`), CTRV, continuous-time SDE, and function-defined motion; linear, range-bearing, and function-defined measurements |
 
 ## Installation
 
+The package is published on the ry-yoshida-dev package index:
+
 ```bash
-uv add git+https://github.com/ry-yoshida-dev/KalmanFilter
+uv add kalman-filter --index ry-yoshida-dev=https://ry-yoshida-dev.github.io/python-index/simple/
 ```
 
 or, from a clone, `uv sync`.
@@ -49,4 +51,22 @@ kf.H, kf.R, kf.y, kf.S, kf.K  # matrices of the latest update
 kf.K.value  # raw NumPy array of any of them
 ```
 
-For nonlinear models, use `ExtendedKalmanFilter` or `UnscentedKalmanFilter` (or their iterated variants) in the same way.
+For nonlinear models, use `ExtendedKalmanFilter` or `UnscentedKalmanFilter` (or their iterated variants) in the same way. Each filter takes a frozen settings dataclass (`LinearKalmanFilterSettings`, `UnscentedKalmanFilterSettings`, ...), and any filter can be built from a Hydra/OmegaConf section that names the method; [presets](src/kalman_filter/config/README.md) of every method hold the defaults:
+
+```yaml
+tracking_filter:
+  method: iterated_unscented
+  parameters:
+    fading_memory_factor: 1.02
+    sigma_point_scheme:
+      method: cubature
+    max_iterations: 5
+```
+
+```python
+from dictconfig_handler import DictConfigHandler
+from kalman_filter import KalmanFilterMethodConfig
+
+config = DictConfigHandler(cfg).build_dataclass(KalmanFilterMethodConfig, "tracking_filter")
+kf = config.build_filter(motion, sensor, x=[0.0, 0.0, 0.0, 0.0], P=[1.0, 1.0, 10.0, 10.0])
+```

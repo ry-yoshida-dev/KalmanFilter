@@ -3,17 +3,20 @@
 from __future__ import annotations
 
 import math
+import operator
 from collections.abc import Callable, Sequence
 from typing import override
 
 import numpy as np
 from array_type import Float64Array
 from numpy.typing import ArrayLike
+from parameter_validator import ParameterValidator
 from scipy.linalg import expm
 
-from ..._arrays import as_covariance, as_matrix, as_returned, read_only
-from ..._numerics import addition, difference, numerical_jacobian, symmetrize
+from ...array_input import ArrayInput
+from ...covariance import Covariance
 from ..motion_model import MotionModel
+from ..numerical_jacobian import NumericalJacobian
 from ..state_layout import StateLayout
 
 type DriftFunction = Callable[[Float64Array, Float64Array | None], Float64Array]
@@ -86,6 +89,9 @@ class ContinuousTimeMotionModel(MotionModel):
         names: Sequence[str] | None = None,
         is_vectorized: bool = True,
     ) -> None:
+        ParameterValidator.require_integers(dimension=dimension)
+        ParameterValidator.require_real_numbers(max_step=max_step)
+        ParameterValidator.require_booleans(is_vectorized=is_vectorized)
         if not max_step > 0.0:
             raise ValueError(f"max_step must be positive, got {max_step}")
         self._layout: StateLayout = (
@@ -93,11 +99,13 @@ class ContinuousTimeMotionModel(MotionModel):
         )
         if self._layout.dimension != dimension:
             raise ValueError(f"names must have length {dimension}, got {self._layout.dimension}")
-        gain = np.eye(dimension) if noise_gain is None else as_matrix(noise_gain, "noise_gain")
+        gain = (
+            np.eye(dimension) if noise_gain is None else ArrayInput.matrix(noise_gain, "noise_gain")
+        )
         if gain.shape[0] != dimension:
             raise ValueError(f"noise_gain must have {dimension} rows, got {gain.shape[0]}")
-        density = as_covariance(noise_spectral_density, "noise_spectral_density", gain.shape[1])
-        self._diffusion: Float64Array = read_only(gain @ density @ gain.T)
+        density = Covariance.parse(noise_spectral_density, "noise_spectral_density", gain.shape[1])
+        self._diffusion: Float64Array = ArrayInput.read_only(gain @ density @ gain.T)
         self._drift: DriftFunction = drift
         self._drift_jacobian: DriftJacobianFunction | None = drift_jacobian
         self._max_step: float = float(max_step)
@@ -124,9 +132,14 @@ class ContinuousTimeMotionModel(MotionModel):
             If the drift function returns another shape than ``states``.
         """
         if self._is_vectorized or states.ndim == 1:
-            return as_returned(self._drift(states, control), "drift", states.shape, states.ndim > 1)
+            return ArrayInput.returned(
+                self._drift(states, control), "drift", states.shape, states.ndim > 1
+            )
         return np.stack(
-            [as_returned(self._drift(row, control), "drift", states.shape[1:]) for row in states]
+            [
+                ArrayInput.returned(self._drift(row, control), "drift", states.shape[1:])
+                for row in states
+            ]
         )
 
     def drift_jacobian(self, mean: Float64Array) -> Float64Array:
@@ -140,9 +153,9 @@ class ContinuousTimeMotionModel(MotionModel):
         """
         if self._drift_jacobian is not None:
             shape = (self.dimension, self.dimension)
-            return as_returned(self._drift_jacobian(mean), "drift_jacobian", shape)
-        return numerical_jacobian(
-            function=self.drift, point=mean, add=addition, difference=difference
+            return ArrayInput.returned(self._drift_jacobian(mean), "drift_jacobian", shape)
+        return NumericalJacobian.central_difference(
+            function=self.drift, point=mean, add=operator.add, difference=operator.sub
         )
 
     @override
@@ -173,5 +186,7 @@ class ContinuousTimeMotionModel(MotionModel):
         block[dimension:, dimension:] = drift_jacobian.T
         exponential = expm(block * duration)
         transition = exponential[dimension:, dimension:].T
-        covariance: Float64Array = symmetrize(transition @ exponential[:dimension, dimension:])
+        covariance: Float64Array = Covariance.symmetrize(
+            transition @ exponential[:dimension, dimension:]
+        )
         return covariance

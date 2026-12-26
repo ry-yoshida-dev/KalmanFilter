@@ -1,0 +1,9 @@
+method: unscented
+parameters:
+  fading_memory_factor: 1.0
+  sigma_point_scheme:
+    method: merwe_scaled
+    parameters:
+      alpha: 1.0
+      beta: 2.0
+      kappa: 0.0

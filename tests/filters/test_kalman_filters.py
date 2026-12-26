@@ -13,6 +13,7 @@ from kalman_filter import (
     CovarianceUpdate,
     CubatureSigmaPointScheme,
     ExtendedKalmanFilter,
+    ExtendedKalmanFilterSettings,
     FifthDegreeCubatureSigmaPointScheme,
     Float64Array,
     FunctionMeasurementModel,
@@ -28,7 +29,9 @@ from kalman_filter import (
     MerweScaledSigmaPointScheme,
     RangeBearingMeasurementModel,
     SigmaPointScheme,
+    SigmaPointSchemeConfig,
     UnscentedKalmanFilter,
+    UnscentedKalmanFilterSettings,
 )
 
 type Simulate = Callable[..., tuple[Float64Array, Float64Array]]
@@ -101,7 +104,9 @@ def test_unscented_equals_extended_on_linear_models(
         linear_filter.measurement_model,
         linear_filter.x,
         linear_filter.P,
-        sigma_point_scheme=scheme,
+        settings=UnscentedKalmanFilterSettings(
+            sigma_point_scheme=SigmaPointSchemeConfig.from_scheme(scheme)
+        ),
     )
     linear_filter.predict(0.1)
     unscented.predict(0.1)
@@ -134,7 +139,7 @@ def test_joseph_and_standard_forms_agree(linear_filter: LinearKalmanFilter) -> N
         linear_filter.measurement_model,
         linear_filter.x,
         linear_filter.P,
-        covariance_update=CovarianceUpdate.STANDARD,
+        settings=ExtendedKalmanFilterSettings(covariance_update=CovarianceUpdate.STANDARD),
     )
     linear_filter.update([0.1, 0.2])
     standard.update([0.1, 0.2])
@@ -197,7 +202,7 @@ def test_fading_memory_inflates_prior(linear_filter: LinearKalmanFilter) -> None
         linear_filter.measurement_model,
         linear_filter.x,
         linear_filter.P,
-        fading_memory_factor=1.1,
+        settings=ExtendedKalmanFilterSettings(fading_memory_factor=1.1),
     )
     linear_filter.predict(0.1)
     fading.predict(0.1)
@@ -208,7 +213,7 @@ def test_fading_memory_inflates_prior(linear_filter: LinearKalmanFilter) -> None
             linear_filter.measurement_model,
             linear_filter.x,
             linear_filter.P,
-            fading_memory_factor=0.9,
+            settings=ExtendedKalmanFilterSettings(fading_memory_factor=0.9),
         )
 
 
@@ -368,7 +373,15 @@ def test_nonlinear_filters_track_turning_target(filter_type: str, simulate: Simu
             kf = IteratedUnscentedKalmanFilter(motion, radar, x, P)
         case _:
             kf = UnscentedKalmanFilter(
-                motion, radar, x, P, sigma_point_scheme=CubatureSigmaPointScheme()
+                motion,
+                radar,
+                x,
+                P,
+                settings=UnscentedKalmanFilterSettings(
+                    sigma_point_scheme=SigmaPointSchemeConfig.from_scheme(
+                        CubatureSigmaPointScheme()
+                    )
+                ),
             )
     errors: list[Float64Array] = []
     for step, z in enumerate(measurements):
@@ -417,7 +430,9 @@ def test_unscented_accepts_exactly_known_components(
         linear_filter.measurement_model,
         x,
         P,
-        sigma_point_scheme=scheme,
+        settings=UnscentedKalmanFilterSettings(
+            sigma_point_scheme=SigmaPointSchemeConfig.from_scheme(scheme)
+        ),
     )
     for kf in (linear_filter, unscented):
         kf.predict(0.1)

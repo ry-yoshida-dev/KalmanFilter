@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import operator
 from collections.abc import Sequence
 from typing import override
 
@@ -9,8 +10,9 @@ import numpy as np
 from array_type import Float64Array, IndexArray
 from numpy.typing import ArrayLike
 
-from ..._arrays import as_covariance, as_vector, read_only
-from ..._numerics import addition, circular_mean, wrap_angle
+from ...array_input import ArrayInput
+from ...covariance import Covariance
+from ..angle import Angle
 from ..measurement_model import MeasurementModel, StateAddition
 
 _BEARING_INDEX: int = 1
@@ -51,10 +53,12 @@ class RangeBearingMeasurementModel(MeasurementModel):
                 f"position_indices must hold two distinct non-negative indices, got {indices}"
             )
         self._position_indices: list[int] = indices
-        self._noise_covariance: Float64Array = read_only(
-            as_covariance(noise_covariance, "noise_covariance", 2)
+        self._noise_covariance: Float64Array = ArrayInput.read_only(
+            Covariance.parse(noise_covariance, "noise_covariance", 2)
         )
-        self._sensor_position: Float64Array = as_vector(sensor_position, "sensor_position", 2)
+        self._sensor_position: Float64Array = ArrayInput.vector(
+            sensor_position, "sensor_position", 2
+        )
 
     @property
     @override
@@ -73,7 +77,7 @@ class RangeBearingMeasurementModel(MeasurementModel):
         return polar
 
     @override
-    def jacobian(self, mean: Float64Array, add: StateAddition = addition) -> Float64Array:
+    def jacobian(self, mean: Float64Array, add: StateAddition = operator.add) -> Float64Array:
         """
         Analytic Jacobian of :meth:`measure`; assumes plain addition on the position components.
 
@@ -100,12 +104,12 @@ class RangeBearingMeasurementModel(MeasurementModel):
     def residual(self, measurements: Float64Array, reference: Float64Array) -> Float64Array:
         """Difference with the bearing component wrapped into ``[-pi, pi)``."""
         difference = measurements - reference
-        difference[..., _BEARING_INDEX] = wrap_angle(difference[..., _BEARING_INDEX])
+        difference[..., _BEARING_INDEX] = Angle.wrap(difference[..., _BEARING_INDEX])
         return difference
 
     @override
     def mean(self, measurements: Float64Array, weights: Float64Array) -> Float64Array:
         """Weighted mean with the bearing averaged on the circle."""
         result: Float64Array = weights @ measurements
-        result[_BEARING_INDEX] = circular_mean(measurements[:, _BEARING_INDEX], weights)
+        result[_BEARING_INDEX] = Angle.circular_mean(measurements[:, _BEARING_INDEX], weights)
         return result
