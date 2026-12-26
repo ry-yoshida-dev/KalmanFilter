@@ -10,6 +10,7 @@ import numpy as np
 from numpy.polynomial.hermite_e import hermegauss
 from parameter_validator import ParameterValidator
 
+from ..method import SigmaPointMethod
 from ..points import SigmaPoints
 from ..scheme import SigmaPointScheme
 
@@ -17,7 +18,7 @@ _MAXIMUM_POINT_COUNT: int = 1_000_000
 
 
 @dataclass(frozen=True)
-class GaussHermiteSigmaPointScheme(SigmaPointScheme):
+class GaussHermiteSigmaPointScheme(SigmaPointScheme, method=SigmaPointMethod.GAUSS_HERMITE):
     """
     ``order^n`` points from the product of one-dimensional Gauss-Hermite rules.
 

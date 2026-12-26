@@ -7,12 +7,13 @@ from typing import override
 
 import numpy as np
 
+from ..method import SigmaPointMethod
 from ..points import SigmaPoints
 from ..scheme import SigmaPointScheme
 
 
 @dataclass(frozen=True)
-class CubatureSigmaPointScheme(SigmaPointScheme):
+class CubatureSigmaPointScheme(SigmaPointScheme, method=SigmaPointMethod.CUBATURE):
     """
     ``2n`` equally weighted points at ``mean +/- sqrt(n) * sqrt(P)``.
 

@@ -20,6 +20,7 @@ dependencies = [
     "numpy>=2.2",
     "scipy>=1.11",
     "array-type>=0.1.0",
+    "dataclass-initializer>=0.2.0",
     "parameter-validator>=0.1.0",
 ]
 
@@ -30,6 +31,7 @@ Homepage = "https://github.com/ry-yoshida-dev/KalmanFilter"
 [dependency-groups]
 dev = [
     "basedpyright>=1.20",
+    "dictconfig-handler>=0.2.0",
     "mypy>=1.10",
     "pytest>=8.0",
     "ruff>=0.6",
@@ -40,11 +42,11 @@ dev = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-kalman_filter = ["py.typed"]
+kalman_filter = ["py.typed", "config/*/*.yaml", "config/*/*/*.yaml", "config/*/*/*/*.yaml"]
 
 [tool.uv]
 exclude-newer = "7 days"
-exclude-newer-package = {array-type = false, parameter-validator = false}
+exclude-newer-package = {array-type = false, dataclass-initializer = false, dictconfig-handler = false, parameter-validator = false}
 
 [[tool.uv.index]]
 name = "ry-yoshida-dev"
@@ -52,6 +54,8 @@ url = "https://ry-yoshida-dev.github.io/python-index/simple/"
 
 [tool.uv.sources]
 array-type = {index = "ry-yoshida-dev"}
+dataclass-initializer = {index = "ry-yoshida-dev"}
+dictconfig-handler = {index = "ry-yoshida-dev"}
 parameter-validator = {index = "ry-yoshida-dev"}
 
 [tool.pytest.ini_options]

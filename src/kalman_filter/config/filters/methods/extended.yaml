@@ -1,0 +1,4 @@
+method: extended
+parameters:
+  fading_memory_factor: 1.0
+  covariance_update: joseph

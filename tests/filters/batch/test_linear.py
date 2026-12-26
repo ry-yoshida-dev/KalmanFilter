@@ -14,6 +14,7 @@ from kalman_filter import (
     CovarianceUpdate,
     Float64Array,
     LinearKalmanFilter,
+    LinearKalmanFilterSettings,
     LinearMeasurementModel,
     LinearMotionModel,
 )
@@ -58,7 +59,7 @@ def test_matches_linear_filter_row_by_row(
             LinearMeasurementModel(H, R[row]),
             x=x[row],
             P=P[row],
-            covariance_update=covariance_update,
+            settings=LinearKalmanFilterSettings(covariance_update=covariance_update),
         )
         kf.predict()
         np.testing.assert_allclose(prior.x[row], kf.x.value)

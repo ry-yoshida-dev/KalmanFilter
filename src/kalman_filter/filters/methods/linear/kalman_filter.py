@@ -6,17 +6,18 @@ from typing import override
 
 from array_type import Float64Array
 from numpy.typing import ArrayLike
+from parameter_validator import ParameterValidator
 
-from ...models import (
+from ....models import (
     KinematicMotionModel,
     LinearMeasurementModel,
     LinearMotionModel,
     MeasurementModel,
     MotionModel,
 )
-from ..covariance_update import CovarianceUpdate
-from ..projection import Projection
-from .extended import ExtendedKalmanFilter
+from ...projection import Projection
+from ..extended.kalman_filter import ExtendedKalmanFilter
+from .settings import LinearKalmanFilterSettings
 
 
 class LinearKalmanFilter(ExtendedKalmanFilter):
@@ -31,23 +32,22 @@ class LinearKalmanFilter(ExtendedKalmanFilter):
 
     Parameters
     ----------
-    motion_model : LinearMotionModel | KinematicMotionModel
-        Process model.
-    measurement_model : LinearMeasurementModel
-        Default sensor model.
+    motion_model : MotionModel
+        Process model; a ``LinearMotionModel`` or ``KinematicMotionModel``.
+    measurement_model : MeasurementModel
+        Default sensor model; a ``LinearMeasurementModel``.
     x : ArrayLike
         Initial state with shape ``(n,)``.
     P : ArrayLike
         Initial covariance with shape ``(n, n)``, or its diagonal.
-    covariance_update : CovarianceUpdate
-        Keyword-only. Form of the posterior covariance update; Joseph by default.
-    fading_memory_factor : float
-        Keyword-only. Covariance inflation applied before each prediction (``>= 1``).
+    settings : LinearKalmanFilterSettings | None
+        Settings, or ``None`` for the defaults (Joseph form, no fading memory).
 
     Raises
     ------
     TypeError
-        If a model is not linear, here or in a later :meth:`update`.
+        If a model is not linear, here or in a later :meth:`update`, or
+        ``settings`` is not a ``LinearKalmanFilterSettings``.
     ValueError
         If the measurement matrix does not have one column per state variable.
 
@@ -62,24 +62,23 @@ class LinearKalmanFilter(ExtendedKalmanFilter):
 
     def __init__(
         self,
-        motion_model: LinearMotionModel | KinematicMotionModel,
-        measurement_model: LinearMeasurementModel,
+        motion_model: MotionModel,
+        measurement_model: MeasurementModel,
         x: ArrayLike,
         P: ArrayLike,
-        *,
-        covariance_update: CovarianceUpdate = CovarianceUpdate.JOSEPH,
-        fading_memory_factor: float = 1.0,
+        settings: LinearKalmanFilterSettings | None = None,
     ) -> None:
+        resolved = LinearKalmanFilterSettings() if settings is None else settings
+        ParameterValidator.require_instances(LinearKalmanFilterSettings, settings=resolved)
         self._require_linear_motion(motion_model)
         self._require_linear_measurement(measurement_model, motion_model.dimension)
-        super().__init__(
-            motion_model,
-            measurement_model,
-            x,
-            P,
-            covariance_update=covariance_update,
-            fading_memory_factor=fading_memory_factor,
-        )
+        super().__init__(motion_model, measurement_model, x, P, resolved)
+
+    @property
+    @override
+    def settings(self) -> LinearKalmanFilterSettings:
+        """Settings of the filter."""
+        return self._typed_settings(LinearKalmanFilterSettings)
 
     @override
     def _project(self, x: Float64Array, P: Float64Array, model: MeasurementModel) -> Projection:

@@ -6,12 +6,13 @@ from typing import override
 
 from array_type import BoolArray, Float64Array
 from numpy.typing import ArrayLike
+from parameter_validator import ParameterValidator
 
-from ...covariance import Covariance
-from ...models import MeasurementModel, MotionModel
-from ..projection import Projection
-from ..sigma_points import SigmaPointScheme
-from .unscented import UnscentedKalmanFilter
+from ....covariance import Covariance
+from ....models import MeasurementModel, MotionModel
+from ...projection import Projection
+from ..unscented.kalman_filter import UnscentedKalmanFilter
+from .settings import IteratedUnscentedKalmanFilterSettings
 
 
 class IteratedUnscentedKalmanFilter(UnscentedKalmanFilter):
@@ -37,20 +38,13 @@ class IteratedUnscentedKalmanFilter(UnscentedKalmanFilter):
         Initial state with shape ``(n,)``.
     P : ArrayLike
         Initial covariance with shape ``(n, n)``, or its diagonal.
-    max_iterations : int
-        Keyword-only. Upper bound on linearizations per update; ``1`` is the
-        plain unscented filter.
-    tolerance : float
-        Keyword-only. Convergence threshold on the state change, in prior standard deviations.
-    sigma_point_scheme : SigmaPointScheme | None
-        Keyword-only. Sigma point placement; ``MerweScaledSigmaPointScheme()`` when ``None``.
-    fading_memory_factor : float
-        Keyword-only. Covariance inflation applied before each prediction (``>= 1``).
+    settings : IteratedUnscentedKalmanFilterSettings | None
+        Settings, or ``None`` for the defaults.
 
     Raises
     ------
-    ValueError
-        If ``max_iterations`` is smaller than 1 or ``tolerance`` is not positive.
+    TypeError
+        If ``settings`` is not an ``IteratedUnscentedKalmanFilterSettings``.
     """
 
     def __init__(
@@ -59,26 +53,29 @@ class IteratedUnscentedKalmanFilter(UnscentedKalmanFilter):
         measurement_model: MeasurementModel,
         x: ArrayLike,
         P: ArrayLike,
-        *,
-        max_iterations: int = 10,
-        tolerance: float = 1e-6,
-        sigma_point_scheme: SigmaPointScheme | None = None,
-        fading_memory_factor: float = 1.0,
+        settings: IteratedUnscentedKalmanFilterSettings | None = None,
     ) -> None:
-        if max_iterations < 1:
-            raise ValueError(f"max_iterations must be at least 1, got {max_iterations}")
-        if not tolerance > 0.0:
-            raise ValueError(f"tolerance must be positive, got {tolerance}")
-        super().__init__(
-            motion_model,
-            measurement_model,
-            x,
-            P,
-            sigma_point_scheme=sigma_point_scheme,
-            fading_memory_factor=fading_memory_factor,
+        resolved = IteratedUnscentedKalmanFilterSettings() if settings is None else settings
+        ParameterValidator.require_instances(
+            IteratedUnscentedKalmanFilterSettings, settings=resolved
         )
-        self.max_iterations: int = max_iterations
-        self.tolerance: float = tolerance
+        super().__init__(motion_model, measurement_model, x, P, resolved)
+
+    @property
+    @override
+    def settings(self) -> IteratedUnscentedKalmanFilterSettings:
+        """Settings of the filter."""
+        return self._typed_settings(IteratedUnscentedKalmanFilterSettings)
+
+    @property
+    def max_iterations(self) -> int:
+        """Upper bound on linearizations per update."""
+        return self.settings.max_iterations
+
+    @property
+    def tolerance(self) -> float:
+        """Convergence threshold on the state change, in prior standard deviations."""
+        return self.settings.tolerance
 
     @override
     def _correct(
@@ -90,8 +87,8 @@ class IteratedUnscentedKalmanFilter(UnscentedKalmanFilter):
             is_observed,
             model,
             lambda x, P: self._fit_at(prior_x, prior_P, x, P, model),
-            self.max_iterations,
-            self.tolerance,
+            self.settings.max_iterations,
+            self.settings.tolerance,
         )
 
     def _fit_at(

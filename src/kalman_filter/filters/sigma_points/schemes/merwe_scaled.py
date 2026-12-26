@@ -8,12 +8,13 @@ from typing import override
 import numpy as np
 from parameter_validator import ParameterValidator
 
+from ..method import SigmaPointMethod
 from ..points import SigmaPoints
 from ..scheme import SigmaPointScheme
 
 
 @dataclass(frozen=True)
-class MerweScaledSigmaPointScheme(SigmaPointScheme):
+class MerweScaledSigmaPointScheme(SigmaPointScheme, method=SigmaPointMethod.MERWE_SCALED):
     """
     Scaled unscented transform with ``2n + 1`` points.
 

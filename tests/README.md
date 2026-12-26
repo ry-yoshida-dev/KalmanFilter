@@ -9,6 +9,7 @@ Pytest suite, laid out like `src/kalman_filter`: one directory per package. Besi
 | Component | Description |
 | --------- | ----------- |
 | [`conftest.py`](./conftest.py) | Shared constant-velocity models, filter, and trajectory sampler |
+| [`config/`](./config/README.md) | YAML presets and the method configs that build them |
 | [`filters/`](./filters/README.md) | Kalman filters, their covariance forms, sigma points, and the batched linear filter |
 | [`models/`](./models/README.md) | Motion and measurement models |
 | [`parameters/`](./parameters/README.md) | Parameter containers and access to the state |

@@ -28,6 +28,7 @@ from ..parameters import (
 )
 from .projection import Projection
 from .propagation import Propagation
+from .settings import KalmanFilterSettings
 
 _LOG_TWO_PI: float = float(np.log(2.0 * np.pi))
 _MINIMUM_CONVERGENCE_SCALE: float = 1e-12
@@ -66,17 +67,14 @@ class KalmanFilter(ABC):
         Initial state with shape ``(n,)``.
     P : ArrayLike
         Initial covariance with shape ``(n, n)``, or its diagonal.
-    fading_memory_factor : float
-        Keyword-only. ``alpha >= 1``; the covariance is multiplied by
-        ``alpha^2`` before each prediction so old measurements are forgotten
-        faster. ``1`` gives the standard filter.
+    settings : KalmanFilterSettings
+        Settings of the method; fixed for the lifetime of the filter.
 
     Raises
     ------
     ValueError
         If ``x`` or ``P`` does not match the motion model, ``x`` is not
-        finite, ``P`` is not a valid covariance, or ``fading_memory_factor``
-        is smaller than 1.
+        finite, or ``P`` is not a valid covariance.
     """
 
     def __init__(
@@ -85,14 +83,11 @@ class KalmanFilter(ABC):
         measurement_model: MeasurementModel,
         x: ArrayLike,
         P: ArrayLike,
-        *,
-        fading_memory_factor: float = 1.0,
+        settings: KalmanFilterSettings,
     ) -> None:
-        if not fading_memory_factor >= 1.0:
-            raise ValueError(f"fading_memory_factor must be >= 1, got {fading_memory_factor}")
         self._motion_model: MotionModel = motion_model
         self._measurement_model: MeasurementModel = measurement_model
-        self.fading_memory_factor: float = fading_memory_factor
+        self._settings: KalmanFilterSettings = settings
         self._state: Float64Array = self._as_state(x, motion_model.dimension)
         self._covariance: Float64Array = Covariance.parse(P, "P", motion_model.dimension)
         self._transition_matrix: StateTransitionMatrix | None = None
@@ -114,6 +109,16 @@ class KalmanFilter(ABC):
     def measurement_model(self) -> MeasurementModel:
         """Default sensor model of :meth:`update`; pass another one to :meth:`update` instead."""
         return self._measurement_model
+
+    @property
+    def settings(self) -> KalmanFilterSettings:
+        """Settings of the method."""
+        return self._settings
+
+    @property
+    def fading_memory_factor(self) -> float:
+        """Covariance inflation applied before each prediction (``>= 1``)."""
+        return self._settings.fading_memory_factor
 
     @property
     def x(self) -> StateVector:
@@ -218,7 +223,7 @@ class KalmanFilter(ABC):
         if control is not None and not np.all(np.isfinite(control)):
             raise ValueError(f"u must be finite, got {control}")
         dimension = self.motion_model.dimension
-        covariance = self._covariance * self.fading_memory_factor**2
+        covariance = self._covariance * self._settings.fading_memory_factor**2
         propagation = self._propagate(self._state, covariance, float(dt), control)
         # A copy, so element writes through ``x`` never reach an array the model returned.
         state = np.array(propagation.x, dtype=np.float64)
@@ -380,6 +385,22 @@ class KalmanFilter(ABC):
     @abstractmethod
     def _project(self, x: Float64Array, P: Float64Array, model: MeasurementModel) -> Projection:
         """Project the estimate into the measurement space of ``model``."""
+
+    def _typed_settings[SettingsType: KalmanFilterSettings](
+        self, settings_type: type[SettingsType]
+    ) -> SettingsType:
+        """
+        Settings narrowed to the type the concrete filter was built with.
+
+        Raises
+        ------
+        TypeError
+            If the settings are of another type, which the constructors rule out.
+        """
+        settings = self._settings
+        if not isinstance(settings, settings_type):
+            raise TypeError(f"{type(self).__name__} needs {settings_type.__name__}")
+        return settings
 
     @staticmethod
     def _as_state(value: ArrayLike, dimension: int) -> Float64Array:

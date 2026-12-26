@@ -7,12 +7,15 @@ from typing import override
 
 import numpy as np
 
+from ..method import SigmaPointMethod
 from ..points import SigmaPoints
 from ..scheme import SigmaPointScheme
 
 
 @dataclass(frozen=True)
-class FifthDegreeCubatureSigmaPointScheme(SigmaPointScheme):
+class FifthDegreeCubatureSigmaPointScheme(
+    SigmaPointScheme, method=SigmaPointMethod.FIFTH_DEGREE_CUBATURE
+):
     """
     ``2n^2 + 1`` points that integrate all polynomials up to degree 5 exactly.
 

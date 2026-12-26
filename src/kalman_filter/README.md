@@ -12,4 +12,5 @@ Package root. Models describe the system, and filters hold the estimate and ever
 | [`covariance.py`](./covariance.py) | Covariance parsing, validation, symmetrization, and square roots (`Covariance`) |
 | [`models/`](./models/README.md) | Motion and measurement models |
 | [`parameters/`](./parameters/README.md) | One container per filter parameter (`StateVector`, `ErrorCovarianceMatrix`, `KalmanGain`, ...) |
+| [`config/`](./config/README.md) | YAML presets of every filter method, sigma point scheme, and the batched filter |
 | [`filters/`](./filters/README.md) | Kalman, extended, unscented, and iterated filters, and the batched linear filter |

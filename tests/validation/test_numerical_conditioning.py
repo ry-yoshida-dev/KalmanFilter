@@ -11,6 +11,7 @@ from scipy.linalg import solve_discrete_are
 from kalman_filter import (
     CovarianceUpdate,
     ExtendedKalmanFilter,
+    ExtendedKalmanFilterSettings,
     Float64Array,
     KalmanFilter,
     KinematicMotionModel,
@@ -27,7 +28,11 @@ _FilterFactory = Callable[
 _FILTER_FACTORIES: dict[str, _FilterFactory] = {
     "extended_joseph": lambda motion, sensor, x, P: ExtendedKalmanFilter(motion, sensor, x, P),
     "extended_standard": lambda motion, sensor, x, P: ExtendedKalmanFilter(
-        motion, sensor, x, P, covariance_update=CovarianceUpdate.STANDARD
+        motion,
+        sensor,
+        x,
+        P,
+        settings=ExtendedKalmanFilterSettings(covariance_update=CovarianceUpdate.STANDARD),
     ),
     "unscented": lambda motion, sensor, x, P: UnscentedKalmanFilter(motion, sensor, x, P),
 }

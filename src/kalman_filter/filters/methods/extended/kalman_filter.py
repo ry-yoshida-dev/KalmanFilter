@@ -6,13 +6,15 @@ from typing import override
 
 from array_type import Float64Array
 from numpy.typing import ArrayLike
+from parameter_validator import ParameterValidator
 
-from ...covariance import Covariance
-from ...models import MeasurementModel, MotionModel
-from ..covariance_update import CovarianceUpdate
-from ..kalman_filter import KalmanFilter
-from ..projection import Projection
-from ..propagation import Propagation
+from ....covariance import Covariance
+from ....models import MeasurementModel, MotionModel
+from ...covariance_update import CovarianceUpdate
+from ...kalman_filter import KalmanFilter
+from ...projection import Projection
+from ...propagation import Propagation
+from .settings import ExtendedKalmanFilterSettings
 
 
 class ExtendedKalmanFilter(KalmanFilter):
@@ -33,10 +35,13 @@ class ExtendedKalmanFilter(KalmanFilter):
         Initial state with shape ``(n,)``.
     P : ArrayLike
         Initial covariance with shape ``(n, n)``, or its diagonal.
-    covariance_update : CovarianceUpdate
-        Keyword-only. Form of the posterior covariance update; Joseph by default.
-    fading_memory_factor : float
-        Keyword-only. Covariance inflation applied before each prediction (``>= 1``).
+    settings : ExtendedKalmanFilterSettings | None
+        Settings, or ``None`` for the defaults (Joseph form, no fading memory).
+
+    Raises
+    ------
+    TypeError
+        If ``settings`` is not an ``ExtendedKalmanFilterSettings``.
 
     Examples
     --------
@@ -54,18 +59,26 @@ class ExtendedKalmanFilter(KalmanFilter):
         measurement_model: MeasurementModel,
         x: ArrayLike,
         P: ArrayLike,
-        *,
-        covariance_update: CovarianceUpdate = CovarianceUpdate.JOSEPH,
-        fading_memory_factor: float = 1.0,
+        settings: ExtendedKalmanFilterSettings | None = None,
     ) -> None:
-        super().__init__(
-            motion_model, measurement_model, x, P, fading_memory_factor=fading_memory_factor
-        )
-        self.covariance_update: CovarianceUpdate = covariance_update
+        resolved = ExtendedKalmanFilterSettings() if settings is None else settings
+        ParameterValidator.require_instances(ExtendedKalmanFilterSettings, settings=resolved)
+        super().__init__(motion_model, measurement_model, x, P, resolved)
+
+    @property
+    @override
+    def settings(self) -> ExtendedKalmanFilterSettings:
+        """Settings of the filter."""
+        return self._typed_settings(ExtendedKalmanFilterSettings)
+
+    @property
+    def covariance_update(self) -> CovarianceUpdate:
+        """Form of the posterior covariance update."""
+        return self.settings.covariance_update
 
     @override
     def _uses_joseph_form(self) -> bool:
-        return self.covariance_update is CovarianceUpdate.JOSEPH
+        return self.settings.covariance_update is CovarianceUpdate.JOSEPH
 
     @override
     def _propagate(
