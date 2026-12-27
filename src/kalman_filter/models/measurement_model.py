@@ -8,7 +8,7 @@ from collections.abc import Callable
 
 from array_type import Float64Array
 
-from .numerical_jacobian import NumericalJacobian
+from .numerical_differentiator import NumericalDifferentiator
 
 type StateAddition = Callable[[Float64Array, Float64Array], Float64Array]
 
@@ -60,7 +60,7 @@ class MeasurementModel(ABC):
         add : StateAddition
             State addition ``(states, increments) -> states``; plain addition by default.
         """
-        return NumericalJacobian.central_difference(
+        return NumericalDifferentiator.central_difference(
             function=self.measure, point=mean, add=add, difference=self.residual
         )
 

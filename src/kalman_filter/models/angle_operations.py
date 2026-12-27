@@ -6,7 +6,7 @@ import numpy as np
 from array_type import Float64Array
 
 
-class Angle:
+class AngleOperations:
     """Wrapping and averaging of angles in radians for models with angular components."""
 
     @staticmethod

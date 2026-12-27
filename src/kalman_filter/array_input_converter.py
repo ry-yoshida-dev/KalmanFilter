@@ -7,7 +7,7 @@ from array_type import Float64Array
 from numpy.typing import ArrayLike
 
 
-class ArrayInput:
+class ArrayInputConverter:
     """Conversion of user input and of user function results into validated float64 arrays."""
 
     @staticmethod
