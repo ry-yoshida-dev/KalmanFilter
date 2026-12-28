@@ -11,7 +11,7 @@ _SYMMETRY_TOLERANCE: float = 1e-9
 _SEMIDEFINITE_TOLERANCE: float = float(np.sqrt(np.finfo(np.float64).eps))
 
 
-class Covariance:
+class CovarianceOperations:
     """Operations on covariance matrices shared by models and filters."""
 
     @staticmethod
@@ -48,7 +48,7 @@ class Covariance:
             raise ValueError(f"{name} must be a square matrix or a 1-D variance vector")
         if dimension is not None and matrix.shape[0] != dimension:
             raise ValueError(f"{name} must have dimension {dimension}, got {matrix.shape[0]}")
-        Covariance.validate(matrix, name)
+        CovarianceOperations.validate(matrix, name)
         return matrix
 
     @staticmethod

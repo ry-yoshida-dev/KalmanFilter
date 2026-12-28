@@ -8,8 +8,8 @@ from typing import override
 from array_type import Float64Array
 from numpy.typing import ArrayLike
 
-from ...array_input import ArrayInput
-from ...covariance import Covariance
+from ...array_input_converter import ArrayInputConverter
+from ...covariance_operations import CovarianceOperations
 from ..motion_model import MotionModel
 from ..state_layout import StateLayout
 
@@ -54,20 +54,22 @@ class LinearMotionModel(MotionModel):
         control_matrix: ArrayLike | None = None,
         names: Sequence[str] | None = None,
     ) -> None:
-        transition = ArrayInput.matrix(transition_matrix, "transition_matrix")
+        transition = ArrayInputConverter.matrix(transition_matrix, "transition_matrix")
         dimension = transition.shape[0]
         if transition.shape != (dimension, dimension):
             raise ValueError(f"transition_matrix must be square, got {transition.shape}")
-        self._transition_matrix: Float64Array = ArrayInput.read_only(transition)
-        self._process_noise_covariance: Float64Array = ArrayInput.read_only(
-            Covariance.parse(process_noise_covariance, "process_noise_covariance", dimension)
+        self._transition_matrix: Float64Array = ArrayInputConverter.read_only(transition)
+        self._process_noise_covariance: Float64Array = ArrayInputConverter.read_only(
+            CovarianceOperations.parse(
+                process_noise_covariance, "process_noise_covariance", dimension
+            )
         )
         self._control_matrix: Float64Array | None = None
         if control_matrix is not None:
-            control = ArrayInput.matrix(control_matrix, "control_matrix")
+            control = ArrayInputConverter.matrix(control_matrix, "control_matrix")
             if control.shape[0] != dimension:
                 raise ValueError(f"control_matrix must have {dimension} rows, got {control.shape}")
-            self._control_matrix = ArrayInput.read_only(control)
+            self._control_matrix = ArrayInputConverter.read_only(control)
         self._layout: StateLayout = (
             StateLayout.anonymous(dimension) if names is None else StateLayout(names)
         )
@@ -108,7 +110,9 @@ class LinearMotionModel(MotionModel):
             return propagated
         if self._control_matrix is None:
             raise ValueError("control was given but the model has no control_matrix")
-        control_vector = ArrayInput.vector(control, "control", self._control_matrix.shape[1])
+        control_vector = ArrayInputConverter.vector(
+            control, "control", self._control_matrix.shape[1]
+        )
         return propagated + self._control_matrix @ control_vector
 
     @override

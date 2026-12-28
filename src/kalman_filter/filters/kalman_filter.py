@@ -12,8 +12,8 @@ from numpy.typing import ArrayLike
 from parameter_validator import ParameterValidator
 from scipy.linalg import cho_factor, cho_solve
 
-from ..array_input import ArrayInput
-from ..covariance import Covariance
+from ..array_input_converter import ArrayInputConverter
+from ..covariance_operations import CovarianceOperations
 from ..models import MeasurementModel, MotionModel
 from ..parameters import (
     ErrorCovarianceMatrix,
@@ -89,7 +89,7 @@ class KalmanFilter(ABC):
         self._measurement_model: MeasurementModel = measurement_model
         self._settings: KalmanFilterSettings = settings
         self._state: Float64Array = self._as_state(x, motion_model.dimension)
-        self._covariance: Float64Array = Covariance.parse(P, "P", motion_model.dimension)
+        self._covariance: Float64Array = CovarianceOperations.parse(P, "P", motion_model.dimension)
         self._transition_matrix: StateTransitionMatrix | None = None
         self._process_noise: ProcessNoiseCovariance | None = None
         self._measurement_matrix: MeasurementMatrix | None = None
@@ -152,7 +152,7 @@ class KalmanFilter(ABC):
         ValueError
             If ``value`` is not a valid ``(n, n)`` covariance.
         """
-        self._covariance = Covariance.parse(value, "P", self.motion_model.dimension)
+        self._covariance = CovarianceOperations.parse(value, "P", self.motion_model.dimension)
 
     @property
     def F(self) -> StateTransitionMatrix | None:
@@ -219,7 +219,7 @@ class KalmanFilter(ABC):
         ParameterValidator.require_finite_numbers(dt=dt)
         if dt < 0.0:
             raise ValueError(f"dt must be non-negative, got {dt}")
-        control = None if u is None else ArrayInput.vector(u, "u")
+        control = None if u is None else ArrayInputConverter.vector(u, "u")
         if control is not None and not np.all(np.isfinite(control)):
             raise ValueError(f"u must be finite, got {control}")
         dimension = self.motion_model.dimension
@@ -234,7 +234,7 @@ class KalmanFilter(ABC):
         if not (np.all(np.isfinite(state)) and np.all(np.isfinite(propagation.P))):
             raise ValueError("predicted estimate is not finite; check the motion model and dt")
         self._state = state
-        self._covariance = Covariance.symmetrize(propagation.P)
+        self._covariance = CovarianceOperations.symmetrize(propagation.P)
         self._transition_matrix = StateTransitionMatrix(propagation.F)
         self._process_noise = ProcessNoiseCovariance(propagation.Q)
 
@@ -259,7 +259,7 @@ class KalmanFilter(ABC):
             If the innovation covariance is not positive definite.
         """
         model = self.measurement_model if measurement_model is None else measurement_model
-        observation = ArrayInput.vector(z, "z", model.dimension)
+        observation = ArrayInputConverter.vector(z, "z", model.dimension)
         if np.any(np.isinf(observation)):
             raise ValueError(
                 f"z must not be infinite (use NaN for missing components), got {observation}"
@@ -363,7 +363,7 @@ class KalmanFilter(ABC):
             innovation @ whitened + observed.shape[0] * _LOG_TWO_PI + log_determinant
         )
         self._state = posterior_x
-        self._covariance = Covariance.symmetrize(posterior_P)
+        self._covariance = CovarianceOperations.symmetrize(posterior_P)
         self._measurement_matrix = MeasurementMatrix(jacobian)
         self._measurement_noise = MeasurementNoiseCovariance(noise_covariance)
         self._innovation = Innovation(innovation)
@@ -405,7 +405,7 @@ class KalmanFilter(ABC):
     @staticmethod
     def _as_state(value: ArrayLike, dimension: int) -> Float64Array:
         """Return a validated copy of a state estimate."""
-        state = ArrayInput.vector(value, "x", dimension)
+        state = ArrayInputConverter.vector(value, "x", dimension)
         if not np.all(np.isfinite(state)):
             raise ValueError(f"x must be finite, got {state}")
         return state

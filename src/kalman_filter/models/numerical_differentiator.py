@@ -11,7 +11,7 @@ from array_type import Float64Array
 _FINITE_DIFFERENCE_STEP: float = float(np.cbrt(np.finfo(np.float64).eps))
 
 
-class NumericalJacobian:
+class NumericalDifferentiator:
     """Central-difference Jacobians, the default linearization of models without an analytic one."""
 
     @staticmethod

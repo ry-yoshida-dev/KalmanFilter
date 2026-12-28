@@ -11,8 +11,8 @@ from array_type import Float64Array
 from numpy.typing import ArrayLike
 from parameter_validator import ParameterValidator
 
-from ...array_input import ArrayInput
-from ...covariance import Covariance
+from ...array_input_converter import ArrayInputConverter
+from ...covariance_operations import CovarianceOperations
 from ..measurement_model import MeasurementModel, StateAddition
 
 type MeasurementFunction = Callable[[Float64Array], Float64Array]
@@ -80,8 +80,8 @@ class FunctionMeasurementModel(MeasurementModel):
         if callable(noise_covariance):
             self._noise_covariance: MeasurementNoiseFunction = noise_covariance
         else:
-            matrix = ArrayInput.read_only(
-                Covariance.parse(noise_covariance, "noise_covariance", dimension)
+            matrix = ArrayInputConverter.read_only(
+                CovarianceOperations.parse(noise_covariance, "noise_covariance", dimension)
             )
             self._noise_covariance = lambda mean: matrix
         self._jacobian: MeasurementFunction | None = jacobian
@@ -107,10 +107,12 @@ class FunctionMeasurementModel(MeasurementModel):
         """
         if self._is_vectorized or states.ndim == 1:
             shape = (*states.shape[:-1], self._dimension)
-            return ArrayInput.returned(self._measure(states), "measure", shape, states.ndim > 1)
+            return ArrayInputConverter.returned(
+                self._measure(states), "measure", shape, states.ndim > 1
+            )
         return np.stack(
             [
-                ArrayInput.returned(self._measure(row), "measure", (self._dimension,))
+                ArrayInputConverter.returned(self._measure(row), "measure", (self._dimension,))
                 for row in states
             ]
         )
@@ -127,7 +129,7 @@ class FunctionMeasurementModel(MeasurementModel):
         """
         if self._jacobian is None:
             return super().jacobian(mean, add)
-        return ArrayInput.returned(
+        return ArrayInputConverter.returned(
             self._jacobian(mean), "jacobian", (self._dimension, mean.shape[0])
         )
 
@@ -142,7 +144,7 @@ class FunctionMeasurementModel(MeasurementModel):
             If the user function does not return an ``(m, m)`` matrix.
         """
         shape = (self._dimension, self._dimension)
-        return ArrayInput.returned(self._noise_covariance(mean), "noise_covariance", shape)
+        return ArrayInputConverter.returned(self._noise_covariance(mean), "noise_covariance", shape)
 
     @override
     def residual(self, measurements: Float64Array, reference: Float64Array) -> Float64Array:

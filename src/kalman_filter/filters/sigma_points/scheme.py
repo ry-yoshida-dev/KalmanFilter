@@ -7,7 +7,7 @@ from typing import ClassVar
 
 from array_type import Float64Array
 
-from ...covariance import Covariance
+from ...covariance_operations import CovarianceOperations
 from .method import SigmaPointMethod
 from .points import SigmaPoints
 
@@ -73,7 +73,7 @@ class SigmaPointScheme(ABC):
         ValueError
             If the scheme is not defined for the dimension of ``covariance``.
         """
-        square_root = Covariance.square_root(covariance)
+        square_root = CovarianceOperations.square_root(covariance)
         standard = self.standard_points(covariance.shape[0])
         return SigmaPoints(
             offsets=standard.offsets @ square_root.T,

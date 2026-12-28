@@ -8,7 +8,7 @@ import numpy as np
 from array_type import BoolArray, Float64Array
 from parameter_validator import ParameterValidator
 
-from ...covariance import Covariance
+from ...covariance_operations import CovarianceOperations
 from ..covariance_update import CovarianceUpdate
 from .estimate import BatchEstimate
 from .projection import BatchProjection
@@ -92,7 +92,7 @@ class BatchLinearKalmanFilter:
         covariance = P * self.fading_memory_factor**2 if self.fading_memory_factor != 1.0 else P
         state = self._apply(F, x)
         predicted = F @ covariance @ np.swapaxes(F, -1, -2) + Q
-        return BatchEstimate(x=state, P=Covariance.symmetrize(predicted))
+        return BatchEstimate(x=state, P=CovarianceOperations.symmetrize(predicted))
 
     def project(
         self, x: Float64Array, P: Float64Array, H: Float64Array, R: Float64Array
@@ -129,7 +129,7 @@ class BatchLinearKalmanFilter:
         z = self._apply(H, x)
         S = H @ P @ np.swapaxes(H, -1, -2) + R
         return BatchProjection(
-            z=z, S=Covariance.symmetrize(np.broadcast_to(S, (rows, *S.shape[-2:])).copy())
+            z=z, S=CovarianceOperations.symmetrize(np.broadcast_to(S, (rows, *S.shape[-2:])).copy())
         )
 
     def update(
@@ -192,7 +192,7 @@ class BatchLinearKalmanFilter:
         predicted = self._apply(measurement_matrix, x)
 
         cross_covariance = P @ np.swapaxes(measurement_matrix, -1, -2)
-        S = Covariance.symmetrize(measurement_matrix @ cross_covariance + noise)
+        S = CovarianceOperations.symmetrize(measurement_matrix @ cross_covariance + noise)
         solved = np.linalg.solve(S, np.swapaxes(cross_covariance, -1, -2))
         gain = np.swapaxes(solved, -1, -2)
         state = x + self._apply(gain, z - predicted)
@@ -203,7 +203,7 @@ class BatchLinearKalmanFilter:
                 covariance = covariance + gain @ noise @ np.swapaxes(gain, -1, -2)
             case CovarianceUpdate.STANDARD:
                 covariance = P - gain @ S @ np.swapaxes(gain, -1, -2)
-        return BatchEstimate(x=state, P=Covariance.symmetrize(covariance))
+        return BatchEstimate(x=state, P=CovarianceOperations.symmetrize(covariance))
 
     @staticmethod
     def _masked_measurement_matrix(H: Float64Array, is_missing: BoolArray) -> Float64Array:

@@ -13,6 +13,6 @@ Descriptions of the system: how the state evolves (`MotionModel`) and how sensor
 | [`measurement_model.py`](./measurement_model.py) | Abstract measurement model `z = h(x) + v` |
 | [`measurement_models/`](./measurement_models/README.md) | Concrete measurement models |
 | [`state_layout.py`](./state_layout.py) | Named variable layout of a state vector (`StateLayout`) |
-| [`angle.py`](./angle.py) | Angle wrapping and circular means for angular components (`Angle`) |
-| [`numerical_jacobian.py`](./numerical_jacobian.py) | Central-difference Jacobian, the default model linearization (`NumericalJacobian`) |
+| [`angle_operations.py`](./angle_operations.py) | Angle wrapping and circular means for angular components (`AngleOperations`) |
+| [`numerical_differentiator.py`](./numerical_differentiator.py) | Central-difference Jacobian, the default model linearization (`NumericalDifferentiator`) |
 | [`state_role.py`](./state_role.py) | Derivative level of a state variable: static, dynamic, acceleration, jerk (`StateRole`) |

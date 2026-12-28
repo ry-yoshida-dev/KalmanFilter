@@ -10,8 +10,8 @@ from array_type import Float64Array
 from numpy.typing import ArrayLike
 from parameter_validator import ParameterValidator
 
-from ...array_input import ArrayInput
-from ...covariance import Covariance
+from ...array_input_converter import ArrayInputConverter
+from ...covariance_operations import CovarianceOperations
 from ..motion_model import MotionModel
 from ..state_layout import StateLayout
 
@@ -93,8 +93,8 @@ class FunctionMotionModel(MotionModel):
         if callable(process_noise):
             self._process_noise: ProcessNoiseFunction = process_noise
         else:
-            matrix = ArrayInput.read_only(
-                Covariance.parse(process_noise, "process_noise", dimension)
+            matrix = ArrayInputConverter.read_only(
+                CovarianceOperations.parse(process_noise, "process_noise", dimension)
             )
             self._process_noise = lambda mean, dt: matrix
         self._jacobian: TransitionJacobianFunction | None = jacobian
@@ -122,13 +122,15 @@ class FunctionMotionModel(MotionModel):
             If the function returns another shape than ``states``.
         """
         if self._is_vectorized or states.ndim == 1:
-            return ArrayInput.returned(
+            return ArrayInputConverter.returned(
                 self._transition(states, dt, control), "transition", states.shape, states.ndim > 1
             )
         row_shape = states.shape[1:]
         return np.stack(
             [
-                ArrayInput.returned(self._transition(row, dt, control), "transition", row_shape)
+                ArrayInputConverter.returned(
+                    self._transition(row, dt, control), "transition", row_shape
+                )
                 for row in states
             ]
         )
@@ -148,7 +150,7 @@ class FunctionMotionModel(MotionModel):
         if self._jacobian is None:
             return super().jacobian(mean, dt, control)
         shape = (self.dimension, self.dimension)
-        return ArrayInput.returned(self._jacobian(mean, dt, control), "jacobian", shape)
+        return ArrayInputConverter.returned(self._jacobian(mean, dt, control), "jacobian", shape)
 
     @override
     def process_noise(self, mean: Float64Array, dt: float) -> Float64Array:
@@ -161,7 +163,7 @@ class FunctionMotionModel(MotionModel):
             If the user function does not return an ``(n, n)`` matrix.
         """
         shape = (self.dimension, self.dimension)
-        return ArrayInput.returned(self._process_noise(mean, dt), "process_noise", shape)
+        return ArrayInputConverter.returned(self._process_noise(mean, dt), "process_noise", shape)
 
     @override
     def residual(self, states: Float64Array, reference: Float64Array) -> Float64Array:

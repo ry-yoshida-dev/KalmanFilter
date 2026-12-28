@@ -10,7 +10,7 @@ from array_type import Float64Array
 from numpy.typing import ArrayLike
 from parameter_validator import ParameterValidator
 
-from ....covariance import Covariance
+from ....covariance_operations import CovarianceOperations
 from ....models import MeasurementModel, MotionModel
 from ...kalman_filter import KalmanFilter
 from ...projection import Projection
@@ -103,7 +103,7 @@ class UnscentedKalmanFilter(KalmanFilter):
         noise_covariance = model.noise_covariance(x)
         return Projection(
             z=moments.mean,
-            S=Covariance.symmetrize(moments.covariance + noise_covariance),
+            S=CovarianceOperations.symmetrize(moments.covariance + noise_covariance),
             cross_covariance=moments.cross_covariance,
             H=self._regression_slope(P, moments.cross_covariance),
             R=noise_covariance,

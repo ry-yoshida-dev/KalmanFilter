@@ -10,9 +10,9 @@ import numpy as np
 from array_type import Float64Array, IndexArray
 from numpy.typing import ArrayLike
 
-from ...array_input import ArrayInput
-from ...covariance import Covariance
-from ..angle import Angle
+from ...array_input_converter import ArrayInputConverter
+from ...covariance_operations import CovarianceOperations
+from ..angle_operations import AngleOperations
 from ..measurement_model import MeasurementModel, StateAddition
 
 _BEARING_INDEX: int = 1
@@ -53,10 +53,10 @@ class RangeBearingMeasurementModel(MeasurementModel):
                 f"position_indices must hold two distinct non-negative indices, got {indices}"
             )
         self._position_indices: list[int] = indices
-        self._noise_covariance: Float64Array = ArrayInput.read_only(
-            Covariance.parse(noise_covariance, "noise_covariance", 2)
+        self._noise_covariance: Float64Array = ArrayInputConverter.read_only(
+            CovarianceOperations.parse(noise_covariance, "noise_covariance", 2)
         )
-        self._sensor_position: Float64Array = ArrayInput.vector(
+        self._sensor_position: Float64Array = ArrayInputConverter.vector(
             sensor_position, "sensor_position", 2
         )
 
@@ -104,12 +104,14 @@ class RangeBearingMeasurementModel(MeasurementModel):
     def residual(self, measurements: Float64Array, reference: Float64Array) -> Float64Array:
         """Difference with the bearing component wrapped into ``[-pi, pi)``."""
         difference = measurements - reference
-        difference[..., _BEARING_INDEX] = Angle.wrap(difference[..., _BEARING_INDEX])
+        difference[..., _BEARING_INDEX] = AngleOperations.wrap(difference[..., _BEARING_INDEX])
         return difference
 
     @override
     def mean(self, measurements: Float64Array, weights: Float64Array) -> Float64Array:
         """Weighted mean with the bearing averaged on the circle."""
         result: Float64Array = weights @ measurements
-        result[_BEARING_INDEX] = Angle.circular_mean(measurements[:, _BEARING_INDEX], weights)
+        result[_BEARING_INDEX] = AngleOperations.circular_mean(
+            measurements[:, _BEARING_INDEX], weights
+        )
         return result

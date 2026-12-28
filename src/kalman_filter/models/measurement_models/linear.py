@@ -10,8 +10,8 @@ import numpy as np
 from array_type import Float64Array
 from numpy.typing import ArrayLike
 
-from ...array_input import ArrayInput
-from ...covariance import Covariance
+from ...array_input_converter import ArrayInputConverter
+from ...covariance_operations import CovarianceOperations
 from ..measurement_model import MeasurementModel, StateAddition
 from ..state_layout import StateLayout
 
@@ -43,10 +43,10 @@ class LinearMeasurementModel(MeasurementModel):
     """
 
     def __init__(self, measurement_matrix: ArrayLike, noise_covariance: ArrayLike) -> None:
-        matrix = ArrayInput.matrix(measurement_matrix, "measurement_matrix")
-        self._measurement_matrix: Float64Array = ArrayInput.read_only(matrix)
-        self._noise_covariance: Float64Array = ArrayInput.read_only(
-            Covariance.parse(noise_covariance, "noise_covariance", matrix.shape[0])
+        matrix = ArrayInputConverter.matrix(measurement_matrix, "measurement_matrix")
+        self._measurement_matrix: Float64Array = ArrayInputConverter.read_only(matrix)
+        self._noise_covariance: Float64Array = ArrayInputConverter.read_only(
+            CovarianceOperations.parse(noise_covariance, "noise_covariance", matrix.shape[0])
         )
 
     @classmethod
