@@ -204,6 +204,9 @@ def test_fading_memory_inflates_prior(linear_filter: LinearKalmanFilter) -> None
         linear_filter.P,
         settings=ExtendedKalmanFilterSettings(fading_memory_factor=1.1),
     )
+    # Nothing moves in no time, so only the fading changes the covariance.
+    fading.predict(0.0)
+    np.testing.assert_allclose(fading.P, 1.1**2 * linear_filter.P)
     linear_filter.predict(0.1)
     fading.predict(0.1)
     assert np.trace(fading.P) > np.trace(linear_filter.P)
