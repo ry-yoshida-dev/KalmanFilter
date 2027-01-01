@@ -14,6 +14,7 @@ from kalman_filter import (
     KinematicMotionModel,
     LinearMeasurementModel,
     LinearMotionModel,
+    StateLayout,
     StateRole,
     StateTransitionMatrix,
     StateVector,
@@ -160,3 +161,36 @@ def test_covariance_needs_a_pair_of_keys() -> None:
     kf = _bounding_box_filter()
     with pytest.raises(KeyError, match="pair"):
         kf.P[cast(tuple[str, str], cast(object, "u"))]
+
+
+def test_covariance_gives_standard_deviations_by_name() -> None:
+    layout = StateLayout(["x", "y"])
+    covariance = ErrorCovarianceMatrix(np.array([[4.0, 1.0], [1.0, 9.0]]), layout)
+    assert np.array_equal(covariance.standard_deviations, [2.0, 3.0])
+    assert covariance.standard_deviation("y") == 3.0
+
+
+@pytest.mark.parametrize("value", [np.nan, np.inf])
+def test_covariance_elements_must_be_finite(value: float) -> None:
+    covariance = _bounding_box_filter().P
+    with pytest.raises(ValueError, match="finite"):
+        covariance["u", "v"] = value
+
+
+def test_containers_must_fit_their_layout() -> None:
+    layout = StateLayout(["x", "y"])
+    with pytest.raises(ValueError, match=r"shape \(2, 2\), got \(3, 3\)"):
+        ErrorCovarianceMatrix(np.eye(3), layout)
+    with pytest.raises(ValueError, match=r"shape \(2,\), got \(3,\)"):
+        StateVector(np.zeros(3), layout)
+
+
+def test_summary_of_a_filter_names_every_quantity() -> None:
+    kf = _bounding_box_filter()
+    names = ["x", "P", "F", "Q", "H", "R", "y", "S", "K"]
+    lines = repr(kf).splitlines()
+    assert lines[0] == "ExtendedKalmanFilter"
+    assert [line.split(":")[0] for line in lines if line.endswith(": None")] == names[2:]
+    kf.predict()
+    kf.update(np.zeros(4))
+    assert ": None" not in repr(kf)
