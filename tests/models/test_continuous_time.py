@@ -101,3 +101,8 @@ def test_continuous_time_model_rejects_invalid_configuration() -> None:
         )
     with pytest.raises(ValueError, match="noise_spectral_density"):
         ContinuousTimeMotionModel(_van_der_pol_drift, [0.1, 0.1, 0.1], dimension=2)
+
+
+def test_names_must_match_the_dimension() -> None:
+    with pytest.raises(ValueError, match="length 2, got 1"):
+        ContinuousTimeMotionModel(_constant_velocity_drift, [1.0, 1.0], dimension=2, names=["x"])

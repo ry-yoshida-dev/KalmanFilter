@@ -193,3 +193,79 @@ def test_models_reject_parameters_of_the_wrong_type() -> None:
             dimension=1,
             is_vectorized=cast(bool, cast(object, 1)),
         )
+
+
+def test_jerk_is_the_highest_derivative() -> None:
+    model = KinematicMotionModel({"x": 3}, noise_intensities=1.0)
+    dt = 0.5
+    assert model.layout.names == ("x", "x_velocity", "x_acceleration", "x_jerk")
+    assert model.derivative_orders == {"x": 3}
+    assert np.allclose(model.transition_matrix(dt)[0], [1.0, dt, dt**2 / 2, dt**3 / 6])
+    noise = model.process_noise(np.zeros(4), dt)
+    assert np.isclose(noise[0, 0], dt**7 / (7 * 6**2))
+    with pytest.raises(ValueError, match=r"0\.\.3, got 4"):
+        KinematicMotionModel({"x": 4}, noise_intensities=1.0)
+
+
+def test_kinematic_rejects_an_empty_state_and_negative_noise() -> None:
+    with pytest.raises(ValueError, match="empty"):
+        KinematicMotionModel({}, noise_intensities=1.0)
+    with pytest.raises(ValueError, match="non-negative"):
+        KinematicMotionModel({"x": 1, "y": 1}, noise_intensities={"x": 1.0, "y": -1.0})
+
+
+def test_models_without_a_control_input_reject_one() -> None:
+    control = np.ones(1)
+    models: list[MotionModel] = [
+        LinearMotionModel(np.eye(2), [1.0, 1.0]),
+        KinematicMotionModel.constant_velocity(["x"], noise_intensity=1.0),
+        ConstantTurnRateVelocityMotionModel(1.0, 1.0),
+    ]
+    for model in models:
+        with pytest.raises(ValueError, match="control"):
+            model.transition(np.zeros(model.dimension), 1.0, control)
+
+
+def test_linear_motion_model_rejects_mismatched_matrices() -> None:
+    with pytest.raises(ValueError, match="square"):
+        LinearMotionModel(np.ones((2, 3)), [1.0, 1.0])
+    with pytest.raises(ValueError, match="2-D"):
+        LinearMotionModel(np.ones(2), [1.0, 1.0])
+    with pytest.raises(ValueError, match="2 rows"):
+        LinearMotionModel(np.eye(2), [1.0, 1.0], control_matrix=np.ones((3, 1)))
+    with pytest.raises(ValueError, match="length 2, got 1"):
+        LinearMotionModel(np.eye(2), [1.0, 1.0], names=["x"])
+
+
+def test_linear_motion_model_matrices_are_read_only_copies() -> None:
+    control_matrix = np.ones((2, 1))
+    model = LinearMotionModel(np.eye(2), [1.0, 1.0], control_matrix)
+    control_matrix[0, 0] = 5.0
+    assert model.control_matrix is not None
+    assert np.array_equal(model.control_matrix, np.ones((2, 1)))
+    with pytest.raises(ValueError, match="read-only"):
+        model.control_matrix[0, 0] = 5.0
+
+
+def test_function_motion_model_rejects_names_of_another_length() -> None:
+    with pytest.raises(ValueError, match="length 2, got 1"):
+        FunctionMotionModel(lambda x, dt, u: x, [1.0, 1.0], dimension=2, names=["x"])
+
+
+@pytest.mark.parametrize("variances", [(-1.0, 1.0), (1.0, -1.0)])
+def test_constant_turn_rate_velocity_rejects_negative_noise(
+    variances: tuple[float, float],
+) -> None:
+    with pytest.raises(ValueError, match="non-negative"):
+        ConstantTurnRateVelocityMotionModel(*variances)
+
+
+def test_constant_turn_rate_velocity_noise_follows_the_yaw() -> None:
+    model = ConstantTurnRateVelocityMotionModel(4.0, 9.0)
+    dt = 2.0
+    noise = model.process_noise(np.array([0.0, 0.0, 1.0, np.pi / 2, 0.0]), dt)
+    # Driving along y, the acceleration moves y and the speed but not x.
+    expected = np.zeros((5, 5))
+    expected[1:3, 1:3] = 4.0 * np.array([[dt**4 / 4, dt**3 / 2], [dt**3 / 2, dt**2]])
+    expected[3:, 3:] = 9.0 * np.array([[dt**4 / 4, dt**3 / 2], [dt**3 / 2, dt**2]])
+    assert np.allclose(noise, expected)

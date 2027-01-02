@@ -57,3 +57,35 @@ def test_measurement_jacobian_follows_the_given_state_addition() -> None:
     # Under a multiplicative error x * exp(d), dh/dd = x.
     jacobian = sensor.jacobian(mean, lambda x, increment: x * np.exp(increment))
     assert jacobian == pytest.approx(np.array([[5.0]]))
+
+
+def test_function_model_measures_rows_one_by_one() -> None:
+    sensor = FunctionMeasurementModel(
+        lambda x: np.array([x[0] * x[1], x[0]]), [0.1, 0.1], 2, is_vectorized=False
+    )
+    states = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])
+    assert np.array_equal(sensor.measure(states), [[2.0, 1.0], [12.0, 3.0], [30.0, 5.0]])
+    assert np.array_equal(sensor.measure(states[1]), [12.0, 3.0])
+
+
+def test_function_model_noise_may_depend_on_the_state() -> None:
+    sensor = FunctionMeasurementModel(
+        lambda x: x[..., :1], lambda mean: np.array([[1.0 + abs(mean[0])]]), 1
+    )
+    assert np.array_equal(sensor.noise_covariance(np.array([-3.0, 0.0])), [[4.0]])
+
+
+def test_function_model_rejects_results_of_another_shape() -> None:
+    state = np.array([1.0, 2.0])
+    sensor = FunctionMeasurementModel(
+        lambda x: x[..., :1],
+        lambda _: np.ones(1),
+        1,
+        jacobian=lambda _: np.ones(2),
+    )
+    with pytest.raises(ValueError, match="noise_covariance returned shape"):
+        sensor.noise_covariance(state)
+    with pytest.raises(ValueError, match="jacobian returned shape"):
+        sensor.jacobian(state)
+    with pytest.raises(ValueError, match="positive"):
+        FunctionMeasurementModel(lambda x: x, [1.0], 0)

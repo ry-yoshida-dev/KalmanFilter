@@ -204,6 +204,9 @@ def test_fading_memory_inflates_prior(linear_filter: LinearKalmanFilter) -> None
         linear_filter.P,
         settings=ExtendedKalmanFilterSettings(fading_memory_factor=1.1),
     )
+    # Nothing moves in no time, so only the fading changes the covariance.
+    fading.predict(0.0)
+    np.testing.assert_allclose(fading.P, 1.1**2 * linear_filter.P)
     linear_filter.predict(0.1)
     fading.predict(0.1)
     assert np.trace(fading.P) > np.trace(linear_filter.P)
@@ -475,3 +478,39 @@ def test_unscented_linearization_approaches_the_jacobians_for_small_covariance()
     unscented.update([11.0, 0.5])
     assert unscented.H is not None
     assert np.allclose(unscented.H, sensor.jacobian(prior), atol=1e-5)
+
+
+def test_measurement_without_components_leaves_empty_quantities(
+    linear_filter: LinearKalmanFilter,
+) -> None:
+    linear_filter.update([0.1, 0.2])
+    linear_filter.update([np.nan, np.nan])
+    assert linear_filter.H is not None and linear_filter.H.value.shape == (0, 4)
+    assert linear_filter.R is not None and linear_filter.R.value.shape == (0, 0)
+    assert linear_filter.y is not None and linear_filter.y.value.shape == (0,)
+    assert linear_filter.S is not None and linear_filter.S.value.shape == (0, 0)
+    assert linear_filter.K is not None and linear_filter.K.value.shape == (4, 0)
+    assert linear_filter.log_likelihood == 0.0
+    assert linear_filter.is_observed is not None and not linear_filter.is_observed.any()
+
+
+def test_models_that_diverge_are_reported_and_change_nothing() -> None:
+    sensor = LinearMeasurementModel([[1.0]], [1.0])
+    exploding = FunctionMotionModel(lambda x, dt, u: x * np.inf, [1.0], dimension=1)
+    kf = ExtendedKalmanFilter(exploding, sensor, [1.0], [1.0])
+    with np.errstate(invalid="ignore"), pytest.raises(ValueError, match="not finite"):
+        kf.predict()
+    assert kf.x[0] == 1.0
+    assert kf.F is None
+
+
+def test_settings_of_a_filter_can_be_read() -> None:
+    sensor = LinearMeasurementModel([[1.0]], [1.0])
+    motion = LinearMotionModel([[1.0]], [1.0])
+    extended_settings = ExtendedKalmanFilterSettings(
+        fading_memory_factor=1.5, covariance_update=CovarianceUpdate.STANDARD
+    )
+    extended = ExtendedKalmanFilter(motion, sensor, [0.0], [1.0], extended_settings)
+    assert extended.settings is extended_settings
+    assert extended.fading_memory_factor == 1.5
+    assert extended.covariance_update is CovarianceUpdate.STANDARD

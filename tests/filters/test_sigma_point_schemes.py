@@ -82,3 +82,12 @@ def test_semidefinite_covariance_is_supported() -> None:
     covariance = np.diag([1.0, 0.0, 2.0])
     points = FifthDegreeCubatureSigmaPointScheme().generate(covariance)
     assert np.allclose(points.offsets[:, 1], 0.0)
+
+
+def test_merwe_scaled_needs_a_positive_spread() -> None:
+    scheme = MerweScaledSigmaPointScheme(alpha=1.0, beta=2.0, kappa=-2.0)
+    with pytest.raises(ValueError, match="positive, got 0"):
+        scheme.standard_points(2)
+    # The spread is alpha^2 (n + kappa) = 1, the squared distance of the points from the mean.
+    offsets = scheme.standard_points(3).offsets
+    assert np.allclose(np.linalg.norm(offsets, axis=1), [0.0] + [1.0] * 6)
